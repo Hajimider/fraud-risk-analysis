@@ -5,6 +5,12 @@
   "transaction_amount": 79738948.735,
   "fraud_amount_approx": 3083844.8600000003,
   "fraud_amount_rate": 0.03867426030720168,
+  "fraud_amount_rate_bp": 386.74260307201683,
+  "fraud_rate_wilson_low": 0.03452436202336664,
+  "fraud_rate_wilson_high": 0.03546170599949778,
+  "wilson_confidence_percent": 95,
+  "minimum_dimension_n": 500,
+  "pareto_loss_share_target": 0.8,
   "field_missing_rates": {
     "ProductCD": 0.0,
     "card4": 0.00267043722694483,
@@ -19,20 +25,113 @@
     "addr_missing": 0.0
   },
   "anomaly_days": 104,
+  "anomaly_rate_min": 0.0109717868338558,
+  "anomaly_rate_max": 0.06994171523730225,
+  "anomaly_highlights": [
+    {
+      "rel_day": 59,
+      "n": 2402,
+      "frauds": 168,
+      "rate": 0.06994171523730225,
+      "wilson_low": 0.06041379803640367,
+      "wilson_high": 0.08084299907078357
+    },
+    {
+      "rel_day": 117,
+      "n": 3042,
+      "frauds": 194,
+      "rate": 0.06377383300460224,
+      "wilson_low": 0.055628855258604885,
+      "wilson_high": 0.07301916011525161
+    },
+    {
+      "rel_day": 73,
+      "n": 2304,
+      "frauds": 135,
+      "rate": 0.05859375,
+      "wilson_low": 0.049718285111383875,
+      "wilson_high": 0.06893867798894408
+    }
+  ],
   "pareto_combinations_80pct": 16,
+  "pareto_80pct_tx_share": 0.5764723812104176,
+  "top_dimensions": [
+    {
+      "dimension": "addr_missing",
+      "value": "1.0",
+      "n": 65706,
+      "rate": 0.11781268072930935,
+      "wilson_low": 0.11536996573530742,
+      "wilson_high": 0.12030008177995591,
+      "lift": 3.367037723364775,
+      "loss_share": 0.12335418617653808,
+      "p_holm": 0.0
+    },
+    {
+      "dimension": "ProductCD",
+      "value": "C",
+      "n": 68519,
+      "rate": 0.11687269224594637,
+      "wilson_low": 0.1144886123577884,
+      "wilson_high": 0.11929972913193126,
+      "lift": 3.340173241006687,
+      "loss_share": 0.1269264239187441,
+      "p_holm": 0.0
+    },
+    {
+      "dimension": "rel_hour",
+      "value": "7",
+      "n": 3704,
+      "rate": 0.10610151187904968,
+      "wilson_low": 0.09658849829887985,
+      "wilson_high": 0.11643071182449714,
+      "lift": 3.0323373578402943,
+      "loss_share": 0.012797963189367444,
+      "p_holm": 3.951849335540296e-80
+    },
+    {
+      "dimension": "DeviceType",
+      "value": "mobile",
+      "n": 55645,
+      "rate": 0.10166232365890916,
+      "wilson_low": 0.09917882578967495,
+      "wilson_high": 0.10420081630396553,
+      "lift": 2.905467193221324,
+      "loss_share": 0.17719032240811228,
+      "p_holm": 0.0
+    },
+    {
+      "dimension": "email_match",
+      "value": "一致",
+      "n": 102504,
+      "rate": 0.09650355108093343,
+      "wilson_low": 0.09471100009445764,
+      "wilson_high": 0.09832634394882554,
+      "lift": 2.7580316050590152,
+      "loss_share": 0.26319506649890295,
+      "p_holm": 0.0
+    }
+  ],
   "mix": {
     "first_rate": 0.025316549922211717,
     "last_rate": 0.04387402148188604,
     "total_change": 0.01855747155967432,
-    "structure_effect": -0.0014810504191945333,
-    "rate_effect": 0.020038521978868854,
+    "structure_effect": -0.001481050419194533,
+    "rate_effect": 0.02003852197886885,
     "detail": [
       {
-        "product": "H",
-        "w0": 0.1555988953319587,
-        "w1": 0.030038230475150193,
-        "r0": 0.018418408840836245,
-        "r1": 0.07272727272727272
+        "product": "C",
+        "w0": 0.12151348454283566,
+        "w1": 0.0828326961587475,
+        "r0": 0.0823327615780446,
+        "r1": 0.1824175824175824
+      },
+      {
+        "product": "S",
+        "w0": 0.02240600272445083,
+        "w1": 0.022574185326779538,
+        "r0": 0.02558139534883721,
+        "r1": 0.13709677419354838
       },
       {
         "product": "R",
@@ -49,55 +148,98 @@
         "r1": 0.024091010484050858
       },
       {
-        "product": "C",
-        "w0": 0.12151348454283566,
-        "w1": 0.0828326961587475,
-        "r0": 0.0823327615780446,
-        "r1": 0.1824175824175824
-      },
-      {
-        "product": "S",
-        "w0": 0.02240600272445083,
-        "w1": 0.022574185326779538,
-        "r0": 0.02558139534883721,
-        "r1": 0.13709677419354838
+        "product": "H",
+        "w0": 0.1555988953319587,
+        "w1": 0.030038230475150193,
+        "r0": 0.018418408840836245,
+        "r1": 0.07272727272727272
       }
     ]
   },
   "rule_candidates": 35,
+  "rule_precision_decay": [
+    {
+      "dimension": "ProductCD|amount_band",
+      "value": "S|100-200",
+      "precision_discovery": 0.0735826296743064,
+      "precision_test": 0.0136986301369863,
+      "precision_delta": -0.0598839995373201
+    },
+    {
+      "dimension": "ProductCD|amount_band",
+      "value": "H|200-500",
+      "precision_discovery": 0.25672727272727275,
+      "precision_test": 0.2033898305084746,
+      "precision_delta": -0.05333744221879816
+    },
+    {
+      "dimension": "rel_hour",
+      "value": "10",
+      "precision_discovery": 0.07473309608540925,
+      "precision_test": 0.02663284717818643,
+      "precision_delta": -0.04810024890722282
+    },
+    {
+      "dimension": "p_email_group|ProductCD",
+      "value": "yahoo.com|C",
+      "precision_discovery": 0.09468085106382979,
+      "precision_test": 0.05246913580246913,
+      "precision_delta": -0.04221171526136065
+    },
+    {
+      "dimension": "os_group",
+      "value": "其他",
+      "precision_discovery": 0.08868144690781797,
+      "precision_test": 0.056140350877192984,
+      "precision_delta": -0.03254109603062499
+    }
+  ],
+  "max_rule_precision_decay": 0.0598839995373201,
   "rule_capacity": [
     {
       "capacity": 0.02,
       "rules_selected": 4,
       "n_reviewed": 2777,
       "n_hit": 2777,
+      "fraud_count": 424,
       "precision": 0.1526827511703277,
+      "precision_wilson_low": 0.1397855733389655,
+      "precision_wilson_high": 0.16653949820320904,
       "recall": 0.0728272071453109,
       "amount_coverage": 0.0867778655927231,
       "random_expected_frauds": 94.8224040350723,
-      "random_expected_amount_share": 0.016286912407260785
+      "random_expected_amount_share": 0.016286912407260785,
+      "random_expected_precision": 0.03414562622796986
     },
     {
       "capacity": 0.03,
       "rules_selected": 4,
       "n_reviewed": 3131,
       "n_hit": 3131,
+      "fraud_count": 288,
       "precision": 0.09198339188757586,
+      "precision_wilson_low": 0.08235426035700896,
+      "precision_wilson_high": 0.10261249679402942,
       "recall": 0.049467536928890415,
       "amount_coverage": 0.08222405587772229,
       "random_expected_frauds": 106.90995571977362,
-      "random_expected_amount_share": 0.01836309785636785
+      "random_expected_amount_share": 0.01836309785636785,
+      "random_expected_precision": 0.03414562622796986
     },
     {
       "capacity": 0.05,
       "rules_selected": 9,
       "n_reviewed": 8038,
       "n_hit": 8038,
+      "fraud_count": 681,
       "precision": 0.08472256780293605,
+      "precision_wilson_low": 0.07883150651508276,
+      "precision_wilson_high": 0.09101037184258752,
       "recall": 0.11697011336310546,
       "amount_coverage": 0.15416889322183952,
       "random_expected_frauds": 274.4625436204217,
-      "random_expected_amount_share": 0.04714231254215419
+      "random_expected_amount_share": 0.04714231254215419,
+      "random_expected_precision": 0.03414562622796986
     }
   ],
   "ulb": {

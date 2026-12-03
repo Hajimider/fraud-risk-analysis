@@ -8,6 +8,7 @@ from fraud_da.load import load_ieee
 from fraud_da.monitoring import daily_monitoring
 from fraud_da.report import render
 from fraud_da.rules import backtest, rule_combinations, select_rules
+from fraud_da.stats import wilson
 from fraud_da.transform import transform
 from fraud_da.ulb_appendix import ulb_summary
 
@@ -44,7 +45,8 @@ def main():
         g = dimension_breakdown(df, d)
         g.insert(0, "dimension", d)
         parts.append(g)
-    save(pd.concat(parts, ignore_index=True), "dimension_breakdown.csv")
+    breakdown = pd.concat(parts, ignore_index=True)
+    save(breakdown, "dimension_breakdown.csv")
     p = pareto(df)
     save(p, "loss_pareto.csv")
     c = select_rules(df)
@@ -58,6 +60,53 @@ def main():
     fraud_amount = float(df.fraud_amount.sum())
     total = float(df.TransactionAmt.sum())
     mix = mix_rate_decomposition(df)
+    overall_low, overall_high = wilson(int(df.isFraud.sum()), len(df))
+    cumulative = p.cum_loss_share.to_numpy()
+    pareto_index = int((cumulative < 0.8).sum())
+    pareto_80 = p.iloc[: pareto_index + 1]
+    top_dimensions = []
+    for dimension in dims:
+        group = breakdown.loc[breakdown.dimension.eq(dimension)].copy()
+        if group.empty:
+            continue
+        group["value"] = group[dimension].fillna("缺失").astype(str)
+        top_dimensions.extend(group.to_dict("records"))
+    top_dimensions = sorted(
+        top_dimensions, key=lambda row: (row["lift"], row["loss_share"]), reverse=True
+    )[:5]
+    precision_drops = []
+    if not b.empty:
+        b["precision_delta"] = b.precision_test - b.precision_discovery
+        precision_drops = (
+            b.sort_values("precision_delta")
+            .head(5)[
+                ["dimension", "value", "precision_discovery", "precision_test", "precision_delta"]
+            ]
+            .to_dict("records")
+        )
+    anomaly_rates = anomaly.rate.tolist() if not anomaly.empty else []
+    anomaly_highlights = []
+    for row in anomaly.nlargest(3, "rate").to_dict("records"):
+        low, high = wilson(int(row["frauds"]), int(row["n"]))
+        anomaly_highlights.append(
+            {
+                "rel_day": int(row["rel_day"]),
+                "n": int(row["n"]),
+                "frauds": int(row["frauds"]),
+                "rate": float(row["rate"]),
+                "wilson_low": low,
+                "wilson_high": high,
+            }
+        )
+    capacity_summary = []
+    for item in combos.to_dict("records"):
+        capacity_summary.append(
+            {
+                **item,
+                "random_expected_precision": item["random_expected_frauds"]
+                / max(item["n_reviewed"], 1),
+            }
+        )
     s = {
         "total_transactions": len(df),
         "fraud_transactions": int(df.isFraud.sum()),
@@ -65,12 +114,43 @@ def main():
         "transaction_amount": total,
         "fraud_amount_approx": fraud_amount,
         "fraud_amount_rate": fraud_amount / total if total else 0,
+        "fraud_amount_rate_bp": fraud_amount / total * 10000 if total else 0,
+        "fraud_rate_wilson_low": overall_low,
+        "fraud_rate_wilson_high": overall_high,
+        "wilson_confidence_percent": 95,
+        "minimum_dimension_n": 500,
+        "pareto_loss_share_target": 0.8,
         "field_missing_rates": {d: float(df[d].isna().mean()) for d in dims if d in df},
         "anomaly_days": len(anomaly),
-        "pareto_combinations_80pct": int((p.cum_loss_share < 0.8).sum() + 1),
+        "anomaly_rate_min": min(anomaly_rates) if anomaly_rates else 0,
+        "anomaly_rate_max": max(anomaly_rates) if anomaly_rates else 0,
+        "anomaly_highlights": anomaly_highlights,
+        "pareto_combinations_80pct": len(pareto_80),
+        "pareto_80pct_tx_share": float(pareto_80.n.sum() / df.shape[0]) if len(df) else 0,
+        "top_dimensions": [
+            {
+                key: row[key]
+                for key in [
+                    "dimension",
+                    "value",
+                    "n",
+                    "rate",
+                    "wilson_low",
+                    "wilson_high",
+                    "lift",
+                    "loss_share",
+                    "p_holm",
+                ]
+            }
+            for row in top_dimensions
+        ],
         "mix": mix,
         "rule_candidates": len(c),
-        "rule_capacity": combos.to_dict("records"),
+        "rule_precision_decay": precision_drops,
+        "max_rule_precision_decay": abs(precision_drops[0]["precision_delta"])
+        if precision_drops
+        else 0,
+        "rule_capacity": capacity_summary,
         "ulb": us,
         "relative_time_days": int(df.rel_day.max() - df.rel_day.min() + 1),
         "time_zone": "未知",
@@ -79,9 +159,25 @@ def main():
         json.dumps(s, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     render(OUTPUTS / "summary.json", ROOT / "fraud_da" / "templates", DOCS / "业务分析报告.md")
+    render(OUTPUTS / "summary.json", ROOT, ROOT / "README.md", "README.md.j2")
+    render(OUTPUTS / "summary.json", DOCS, DOCS / "面试讲稿.md", "面试讲稿.md.j2")
+    sample_columns = {
+        "daily_trend.csv": "n",
+        "anomaly_days.csv": "n",
+        "dimension_breakdown.csv": "n",
+        "loss_pareto.csv": "n",
+        "rule_candidates.csv": "n_discovery",
+        "rule_set_backtest.csv": "n_test",
+        "rule_capacity_comparison.csv": "n_reviewed",
+        "ulb_amount_hour.csv": "n",
+    }
     for f in OUTPUTS.glob("*.csv"):
-        if "TransactionID" in pd.read_csv(f, nrows=0).columns:
+        result = pd.read_csv(f)
+        if "TransactionID" in result.columns:
             raise ValueError(f"违规列：{f}")
+        sample_col = sample_columns[f.name]
+        if not result.empty and (result[sample_col] < 30).any():
+            raise ValueError(f"输出含少于 30 笔的聚合行：{f}")
     print(
         json.dumps(
             {

@@ -1,0 +1,17 @@
+# 面试讲稿
+
+## 项目介绍（约两分钟）
+
+我做的是 IEEE-CIS 交易风险分析项目，重点不是复杂模型，而是回答风险变化、风险集中位置和人工复核资源如何评估。主样本包含 {{ "{:,}".format(s.total_transactions) }} 笔交易，其中 {{ "{:,}".format(s.fraud_transactions) }} 笔欺诈，欺诈率 {{ "{:.2%}".format(s.fraud_rate) }}，Wilson {{ s.wilson_confidence_percent }}% 区间为 {{ "{:.2%}".format(s.fraud_rate_wilson_low) }} 到 {{ "{:.2%}".format(s.fraud_rate_wilson_high) }}。我用相对日和相对小时监控趋势，控制图标记了 {{ s.anomaly_days }} 个超限日；对产品、卡类型、金额段、邮箱、设备和缺失标记做样本量过滤后的分组拆解。帕累托分析发现，前 {{ s.pareto_combinations_80pct }} 个组合覆盖约 {{ "{:.0%}".format(s.pareto_loss_share_target) }} 近似欺诈金额，对应 {{ "{:.2%}".format(s.pareto_80pct_tx_share) }} 的交易量。首尾时间分块的欺诈率变化为 {{ "{:.2f}".format(s.mix.total_change * 10000) }} bp，其中结构效应 {{ "{:.2f}".format(s.mix.structure_effect * 10000) }} bp、费率效应 {{ "{:.2f}".format(s.mix.rate_effect * 10000) }} bp。规则只在发现期筛选，再用后续时间分块评估；容量方案对比随机抽检基线。报告中的金额是 `TransactionAmt` 的损失近似，时间戳时区未知，观察性结果不作因果解释。
+
+## 高频追问
+
+**为什么看 Lift，而不只看绝对欺诈率？** Lift 是组内欺诈率相对全局基准的倍数。例如，本项目 Lift 最高的代表分组是 {{ s.top_dimensions[0].dimension }}={{ s.top_dimensions[0].value }}，样本 {{ "{:,}".format(s.top_dimensions[0].n) }} 笔，欺诈率 {{ "{:.2%}".format(s.top_dimensions[0].rate) }}、Lift {{ "{:.2f}".format(s.top_dimensions[0].lift) }}；但仍同时看 Wilson 区间、Holm 校正和金额贡献，不能仅凭 Lift 决策。
+
+**Wilson 区间是什么？** 它是二项比例的不确定性区间。总体欺诈率为 {{ "{:.2%}".format(s.fraud_rate) }}，Wilson {{ s.wilson_confidence_percent }}% 区间为 {{ "{:.2%}".format(s.fraud_rate_wilson_low) }}–{{ "{:.2%}".format(s.fraud_rate_wilson_high) }}；区间不是对单笔交易结果的保证。
+
+**横截面和趋势数据能说明因果吗？** 不能。本项目观察期为相对 {{ s.relative_time_days }} 天，使用观察性标签，仍可能有混杂、标签延迟与选择偏差；关联不等于因果，控制图异常也需要先核验数据和业务背景。
+
+**结构效应和费率效应怎么拆？** 首尾分块欺诈率总变化 {{ "{:.2f}".format(s.mix.total_change * 10000) }} bp，由结构效应 {{ "{:.2f}".format(s.mix.structure_effect * 10000) }} bp 与费率效应 {{ "{:.2f}".format(s.mix.rate_effect * 10000) }} bp 相加得到；结构项来自产品交易占比变化，费率项来自产品内欺诈率变化。
+
+**规则为何做时间外回测，结果怎样？** 避免发现和评估使用同一时期标签造成过度乐观。本项目发现期筛得 {{ s.rule_candidates }} 条候选规则；{% for row in s.rule_capacity %}容量 {{ "{:.0%}".format(row.capacity) }} 下精确率 {{ "{:.2%}".format(row.precision) }}（Wilson 区间 {{ "{:.2%}".format(row.precision_wilson_low) }}–{{ "{:.2%}".format(row.precision_wilson_high) }}），同等复核量随机基线期望精确率 {{ "{:.2%}".format(row.random_expected_precision) }}{% if not loop.last %}；{% endif %}{% endfor %}。回测结果只用于评估，不用于规则筛选、阈值或排序。

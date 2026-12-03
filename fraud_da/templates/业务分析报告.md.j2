@@ -1,5 +1,28 @@
 # IEEE-CIS 交易风险分析报告
 
-主样本共 {{ "{:,.0f}".format(s.total_transactions) }} 笔，欺诈率为 {{ "{:.2%}".format(s.fraud_rate) }}，欺诈交易金额合计 {{ "{:,.2f}".format(s.fraud_amount_approx) }}。金额是 `TransactionAmt` 求和近似，不代表实际赔付；使用相对时间且时区未知。
+## 一句话结论
 
-欺诈金额占比为 {{ "{:.2%}".format(s.fraud_amount_rate) }}。首尾 30 天分块欺诈率变化 {{ "{:.4%}".format(s.mix.total_change) }}，结构效应 {{ "{:.4%}".format(s.mix.structure_effect) }}，费率效应 {{ "{:.4%}".format(s.mix.rate_effect) }}。这是描述性归因，不作因果解释。
+在 {{ "{:,}".format(s.total_transactions) }} 笔交易中观察到 {{ "{:,}".format(s.fraud_transactions) }} 笔欺诈，笔数欺诈率为 {{ "{:.2%}".format(s.fraud_rate) }}（Wilson {{ s.wilson_confidence_percent }}% 区间：{{ "{:.2%}".format(s.fraud_rate_wilson_low) }}–{{ "{:.2%}".format(s.fraud_rate_wilson_high) }}）；发现期筛选的规则在时间外容量回测中优于同等复核量随机抽检基线，但结果仅描述该数据样本。
+
+## 主要发现
+
+{% set high = s.anomaly_highlights[0] if s.anomaly_highlights else none %}
+- 趋势与控制图：观察期为相对 {{ s.relative_time_days }} 天，共标记 {{ s.anomaly_days }} 个控制图超限日；超限日欺诈率范围为 {{ "{:.2%}".format(s.anomaly_rate_min) }}–{{ "{:.2%}".format(s.anomaly_rate_max) }}。最高异常日样本 {{ "{:,}".format(high.n) if high else "无" }} 笔，欺诈率 {{ "{:.2%}".format(high.rate) if high else "无" }}{% if high %}，Wilson {{ s.wilson_confidence_percent }}% 区间 {{ "{:.2%}".format(high.wilson_low) }}–{{ "{:.2%}".format(high.wilson_high) }}{% endif %}。异常是统计预警，不等于业务事故。
+- 多维拆解：样本量至少 {{ "{:,}".format(s.minimum_dimension_n) }} 笔的代表高 Lift 分组如下；区间为 Wilson {{ s.wilson_confidence_percent }}% 区间，Holm 校正结果一并列出。{% for row in s.top_dimensions %}
+  - {{ row.dimension }}={{ row.value }}：{{ "{:,}".format(row.n) }} 笔，欺诈率 {{ "{:.2%}".format(row.rate) }}（{{ "{:.2%}".format(row.wilson_low) }}–{{ "{:.2%}".format(row.wilson_high) }}），Lift {{ "{:.2f}".format(row.lift) }}，损失贡献 {{ "{:.2%}".format(row.loss_share) }}，Holm 校正 p={{ "{:.3g}".format(row.p_holm) }}。{% endfor %}
+- 损失集中：按产品、卡类型和金额段组合排序，前 {{ s.pareto_combinations_80pct }} 个组合覆盖约 {{ "{:.0%}".format(s.pareto_loss_share_target) }} 欺诈金额，对应交易量占全体交易 {{ "{:.2%}".format(s.pareto_80pct_tx_share) }}。这是 `TransactionAmt` 的近似损失口径。
+- 结构与费率归因：首尾分块欺诈率从 {{ "{:.2%}".format(s.mix.first_rate) }} 变为 {{ "{:.2%}".format(s.mix.last_rate) }}，总变化 {{ "{:.2f}".format(s.mix.total_change * 10000) }} bp；结构效应 {{ "{:.2f}".format(s.mix.structure_effect * 10000) }} bp，费率效应 {{ "{:.2f}".format(s.mix.rate_effect * 10000) }} bp，两者之和等于总变化。
+- 规则时间外回测：发现期得到 {{ s.rule_candidates }} 条候选规则，发现期与回测期最大精确率衰减为 {{ "{:.2%}".format(s.max_rule_precision_decay) }}。容量组合按发现期单位命中欺诈金额贪心选择，回测期不参与筛选。{% for row in s.rule_capacity %}
+  - 容量 {{ "{:.0%}".format(row.capacity) }}：复核 {{ "{:,}".format(row.n_reviewed) }} 笔，精确率 {{ "{:.2%}".format(row.precision) }}（Wilson {{ s.wilson_confidence_percent }}% 区间 {{ "{:.2%}".format(row.precision_wilson_low) }}–{{ "{:.2%}".format(row.precision_wilson_high) }}），召回率 {{ "{:.2%}".format(row.recall) }}；同等复核量随机抽检的期望精确率 {{ "{:.2%}".format(row.random_expected_precision) }}。{% endfor %}
+
+## ULB 对照附录
+
+ULB 对照中，欺诈交易金额均值为 {{ "{:.2f}".format(s.ulb.fraud_mean) }}、正常交易均值为 {{ "{:.2f}".format(s.ulb.normal_mean) }}；欺诈交易中位数为 {{ "{:.2f}".format(s.ulb.fraud_median) }}、正常交易中位数为 {{ "{:.2f}".format(s.ulb.normal_median) }}。该对照只作附录，不进入 IEEE-CIS 主结论。
+
+## 建议动作
+
+先复核高 Lift 且 Holm 校正后的分组稳定性及其业务可解释性，再在影子模式记录规则命中和事后标签；按复核容量评估精确率、召回率和正常交易打扰率。控制图超限日应先核对数据完整性、标签延迟与业务变化，再决定是否调查，不直接据此拦截交易。
+
+## 局限说明
+
+欺诈金额由 `TransactionAmt` 求和，仅为潜在损失近似，不代表赔付或最终损失。`TransactionDT` 是相对时间，观察跨度为 {{ s.relative_time_days }} 天，时区未知，不能对应自然日或当地小时。分组、趋势与规则回测均为观察性分析，存在混杂、标签延迟和分布变化的可能，相关性不能解释为因果关系；规则效果不能外推为上线收益。

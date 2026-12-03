@@ -1,5 +1,7 @@
 import pandas as pd
 
+from fraud_da.stats import wilson
+
 DIMS = [
     "ProductCD",
     "card6",
@@ -128,13 +130,18 @@ def rule_combinations(df: pd.DataFrame, candidates: pd.DataFrame) -> pd.DataFram
         )
         n_reviewed = len(hits)
         fraud_rate = test.isFraud.mean() if len(test) else 0
+        fraud_count = int(hits.isFraud.sum())
+        ci_low, ci_high = wilson(fraud_count, n_reviewed)
         rows.append(
             {
                 "capacity": capacity,
                 "rules_selected": len(selected),
                 "n_reviewed": n_reviewed,
                 "n_hit": n_reviewed,
+                "fraud_count": fraud_count,
                 "precision": hits.isFraud.mean() if n_reviewed else 0,
+                "precision_wilson_low": ci_low,
+                "precision_wilson_high": ci_high,
                 "recall": hits.isFraud.sum() / max(test.isFraud.sum(), 1),
                 "amount_coverage": hits.loc[hits.isFraud.eq(1), "TransactionAmt"].sum()
                 / max(test.loc[test.isFraud.eq(1), "TransactionAmt"].sum(), 1),

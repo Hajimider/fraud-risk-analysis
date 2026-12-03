@@ -1,20 +1,32 @@
-# fraud-risk-analysis
+# IEEE-CIS 交易风险分析
 
-IEEE-CIS 交易风险分析：从指标口径、趋势监控到规则策略时间外回测。
+用交易级数据回答风险分析中的三个问题：风险何时异常、风险集中在哪些可解释分组、有限复核容量下哪些发现期规则值得时间外检验。
 
 ## 关键结论
 
-- 总笔数、欺诈率和近似欺诈金额以 `outputs/summary.json` 为唯一来源。
-- 首尾时间分块的结构/费率归因结果见 `outputs/summary.json`。
-- 规则候选及容量回测结果见 `outputs/summary.json` 与聚合 CSV。
+- 590,540 笔交易中有 20,663 笔欺诈，欺诈率 3.50%，Wilson 95% 区间 3.45%–3.55%。
+- 前 16 个“产品×卡类型×金额段”组合覆盖约 80% 近似欺诈金额，仅对应 57.65% 的交易量。
+- 首尾分块欺诈率变化 185.57 bp，其中结构效应 -14.81 bp、费率效应 200.39 bp。
 
-## 数据与隐私
+## 指标口径与流程
 
-IEEE-CIS 数据需在 Kaggle 比赛页接受规则后自行下载。设置 `IEEE_DATA_DIR` 指向含 `transactions.parquet` 的目录；也兼容交易表与身份表 CSV 左连接。ULB 路径由 `ULB_DATA_PATH` 配置。原始数据不复制、不提交；输出只保留聚合结果，不包含逐笔标识。
+指标定义见[指标口径](docs/指标口径.md)，完整分析见[业务分析报告](docs/业务分析报告.md)。数据以 PyArrow 读取所需列，经 Python 派生字段、SQL 聚合、统计分析后形成只含聚合行的 `outputs/`，看板仅读取这些结果。
 
-## 指标、流程与运行
+```mermaid
+flowchart LR
+ A[IEEE-CIS / ULB 原始数据] --> B[PyArrow 列读取]
+ B --> C[Python 派生字段]
+ C --> D[SQLite 聚合 SQL]
+ D --> E[统计检验与时间外回测]
+ E --> F[聚合 outputs]
+ F --> G[Streamlit 看板与模板报告]
+```
 
-口径见 [指标口径](docs/指标口径.md)。PyArrow 读取分析需要的列，Python 生成派生字段，SQLite 执行聚合 SQL，输出供 Streamlit 看板只读。先复制 `.env.example` 为 `.env` 并配置数据路径：
+## 看板与运行
+
+![交易风险分析看板总览](docs/dashboard_overview.png)
+
+IEEE-CIS 数据需先在 Kaggle 比赛页接受规则后自行下载。将 `.env.example` 复制为 `.env`，把 `IEEE_DATA_DIR` 配为含 `transactions.parquet` 的目录；也兼容该目录中的交易与身份 CSV 文件。ULB 文件路径通过 `ULB_DATA_PATH` 配置。项目不会复制原始数据。
 
 ```powershell
 python run_analysis.py
@@ -23,23 +35,30 @@ python -m streamlit run dashboard.py
 
 ## SQL 亮点
 
+整体欺诈率按产品汇总，比例以浮点数计算：
+
 ```sql
 SELECT ProductCD, COUNT(*) AS transactions, SUM(isFraud) AS frauds,
        1.0 * SUM(isFraud) / COUNT(*) AS fraud_rate
-FROM transactions GROUP BY ProductCD;
+FROM transactions
+GROUP BY ProductCD;
 ```
 
+损失帕累托使用窗口累计：
+
 ```sql
-WITH grouped AS (SELECT ProductCD, card6, amount_band, SUM(fraud_amount) AS loss
-                 FROM transactions GROUP BY ProductCD, card6, amount_band)
+WITH grouped AS (
+  SELECT ProductCD, card6, amount_band, COUNT(*) AS n, SUM(fraud_amount) AS loss
+  FROM transactions GROUP BY ProductCD, card6, amount_band
+)
 SELECT *, SUM(loss) OVER (ORDER BY loss DESC) AS cumulative_loss
 FROM grouped;
 ```
 
 ## 局限
 
-`TransactionAmt` 仅作损失近似，不代表赔付；`TransactionDT` 是相对时间且时区未知；观察性分析不支持因果推断；ULB 仅作附录对照。
+`TransactionAmt` 求和只是损失近似；`TransactionDT` 是相对时间且时区未知；样本中的相关性和规则回测不构成因果证据，也不代表上线后的预期收益。分组仅呈现达到最小样本量的聚合结果。
 
 ## 目录结构
 
-项目由 `fraud_da/`、`sql/`、`tests/`、`docs/` 与 `outputs/` 组成。
+`fraud_da/` 为分析代码，`sql/` 为查询，`tests/` 为验证，`docs/` 为文档，`outputs/` 为聚合输出。
