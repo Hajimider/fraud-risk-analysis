@@ -20,7 +20,8 @@ def transform(df: pd.DataFrame) -> pd.DataFrame:
     )
     for src, dst in [("P_emaildomain", "p_email_group"), ("R_emaildomain", "r_email_group")]:
         v = x[src].fillna("缺失").astype(str).str.lower()
-        top = v[v != "缺失"].value_counts().head(10).index
+        # 类别集合只在发现期拟合，再原样应用到回测。原始缺失单独保留。
+        top = v[x.block_30d.isin([0, 1, 2, 3]) & v.ne("缺失")].value_counts().head(10).index
         x[dst] = v.where(v.isin(top) | (v == "缺失"), "其他")
     p = x.P_emaildomain.fillna("").astype(str).str.lower()
     q = x.R_emaildomain.fillna("").astype(str).str.lower()

@@ -3,7 +3,7 @@ import json
 import pandas as pd
 
 from fraud_da.breakdown import dimension_breakdown, mix_rate_decomposition, pareto
-from fraud_da.config import DOCS, OUTPUTS, ROOT, ULB_DATA_PATH
+from fraud_da.config import COLUMNS, DOCS, OUTPUTS, ROOT, ULB_DATA_PATH
 from fraud_da.load import load_ieee
 from fraud_da.monitoring import daily_monitoring
 from fraud_da.report import render
@@ -22,7 +22,10 @@ def save(df, name):
 def main():
     OUTPUTS.mkdir(exist_ok=True)
     DOCS.mkdir(exist_ok=True)
-    df = transform(load_ieee())
+    raw = load_ieee()
+    field_missing_rates = {c: float(raw[c].isna().mean()) for c in COLUMNS if c != "TransactionID"}
+    df = transform(raw)
+    del raw
     df["fraud_amount"] = df.TransactionAmt.where(df.isFraud.eq(1), 0)
     daily, anomaly = daily_monitoring(df)
     save(daily[daily.n >= 30], "daily_trend.csv")
@@ -42,7 +45,8 @@ def main():
     ]
     parts = []
     for d in dims:
-        g = dimension_breakdown(df, d)
+        g = dimension_breakdown(df, d).rename(columns={d: "segment"})
+        g["segment"] = g["segment"].astype("string").fillna("缺失")
         g.insert(0, "dimension", d)
         parts.append(g)
     breakdown = pd.concat(parts, ignore_index=True)
@@ -54,6 +58,7 @@ def main():
     save(c, "rule_candidates.csv")
     save(b[b.n_test >= 30], "rule_set_backtest.csv")
     combos = rule_combinations(df, c)
+    combos["test_fraud_transactions"] = int(df.loc[df.block_30d.isin([4, 5]), "isFraud"].sum())
     save(combos, "rule_capacity_comparison.csv")
     ug, us = ulb_summary(ULB_DATA_PATH)
     save(ug, "ulb_amount_hour.csv")
@@ -69,7 +74,7 @@ def main():
         group = breakdown.loc[breakdown.dimension.eq(dimension)].copy()
         if group.empty:
             continue
-        group["value"] = group[dimension].fillna("缺失").astype(str)
+        group["value"] = group["segment"]
         top_dimensions.extend(group.to_dict("records"))
     top_dimensions = sorted(
         top_dimensions, key=lambda row: (row["lift"], row["loss_share"]), reverse=True
@@ -79,6 +84,7 @@ def main():
         b["precision_delta"] = b.precision_test - b.precision_discovery
         precision_drops = (
             b.sort_values("precision_delta")
+            .query("n_test >= 30")
             .head(5)[
                 ["dimension", "value", "precision_discovery", "precision_test", "precision_delta"]
             ]
@@ -103,6 +109,7 @@ def main():
         capacity_summary.append(
             {
                 **item,
+                "test_fraud_transactions": int(df.loc[df.block_30d.isin([4, 5]), "isFraud"].sum()),
                 "random_expected_precision": item["random_expected_frauds"]
                 / max(item["n_reviewed"], 1),
             }
@@ -120,7 +127,7 @@ def main():
         "wilson_confidence_percent": 95,
         "minimum_dimension_n": 500,
         "pareto_loss_share_target": 0.8,
-        "field_missing_rates": {d: float(df[d].isna().mean()) for d in dims if d in df},
+        "field_missing_rates": field_missing_rates,
         "anomaly_days": len(anomaly),
         "anomaly_rate_min": min(anomaly_rates) if anomaly_rates else 0,
         "anomaly_rate_max": max(anomaly_rates) if anomaly_rates else 0,

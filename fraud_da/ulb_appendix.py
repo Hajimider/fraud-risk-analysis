@@ -16,6 +16,8 @@ def ulb_summary(path):
         .reset_index()
     )
     return g[g.n >= 30], {
+        "total_transactions": len(d),
+        "fraud_transactions": int(d.Class.eq(1).sum()),
         "fraud_mean": float(d.loc[d.Class == 1, "Amount"].mean()),
         "normal_mean": float(d.loc[d.Class == 0, "Amount"].mean()),
         "fraud_median": float(d.loc[d.Class == 1, "Amount"].median()),

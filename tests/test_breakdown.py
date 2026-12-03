@@ -16,4 +16,4 @@ def test_mix_and_pareto(sample):
     m = mix_rate_decomposition(x)
     assert abs(m["structure_effect"] + m["rate_effect"] - m["total_change"]) < 1e-12
     p = pareto(x)
-    assert abs(p.cum_loss_share.iloc[-1] - 1) < 1e-12
+    assert abs(p.cum_loss_share.iloc[-1] - p.loss.sum() / x.fraud_amount.sum()) < 1e-12

@@ -17,7 +17,8 @@ def dimension_breakdown(df: pd.DataFrame, dimension: str, min_n: int = 500) -> p
     g["wilson_low"] = [v[0] for v in intervals]
     g["wilson_high"] = [v[1] for v in intervals]
     g["lift"] = g.rate / rate if rate else 0
-    g["loss_share"] = g.fraud_amount / g.fraud_amount.sum() if g.fraud_amount.sum() else 0
+    total_loss = df.fraud_amount.sum()
+    g["loss_share"] = g.fraud_amount / total_loss if total_loss else 0
     g["p_value"] = (
         [binomtest(int(a), int(b), rate).pvalue for a, b in zip(g.frauds, g.n)] if rate else 1.0
     )
@@ -31,10 +32,13 @@ def pareto(df: pd.DataFrame) -> pd.DataFrame:
         .agg(n=("isFraud", "size"), loss=("fraud_amount", "sum"))
         .reset_index()
         .query("n >= 30")
-        .sort_values("loss", ascending=False)
+        .sort_values(
+            ["loss", "ProductCD", "card6", "amount_band"], ascending=[False, True, True, True]
+        )
     )
-    g["cum_loss_share"] = g.loss.cumsum() / g.loss.sum() if g.loss.sum() else 0
-    g["cum_transaction_share"] = g.n.cumsum() / g.n.sum() if g.n.sum() else 0
+    total_loss = df.fraud_amount.sum()
+    g["cum_loss_share"] = g.loss.cumsum() / total_loss if total_loss else 0
+    g["cum_transaction_share"] = g.n.cumsum() / len(df) if len(df) else 0
     return g
 
 
@@ -43,7 +47,7 @@ def mix_rate_decomposition(df: pd.DataFrame, group="ProductCD"):
     a = df[df.block_30d == blocks[0]]
     b = df[df.block_30d == blocks[-1]]
     rows = []
-    for k in set(a[group].fillna("缺失")) | set(b[group].fillna("缺失")):
+    for k in sorted(set(a[group].fillna("缺失")) | set(b[group].fillna("缺失"))):
         x = a[a[group].fillna("缺失") == k]
         y = b[b[group].fillna("缺失") == k]
         rows.append(

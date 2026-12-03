@@ -12,17 +12,20 @@
   "minimum_dimension_n": 500,
   "pareto_loss_share_target": 0.8,
   "field_missing_rates": {
+    "isFraud": 0.0,
+    "TransactionDT": 0.0,
+    "TransactionAmt": 0.0,
     "ProductCD": 0.0,
     "card4": 0.00267043722694483,
     "card6": 0.0026602770345785214,
-    "amount_band": 0.0,
-    "p_email_group": 0.0,
-    "email_match": 0.0,
+    "addr1": 0.1112642666034477,
+    "dist1": 0.596523520845328,
+    "P_emaildomain": 0.1599485216920107,
+    "R_emaildomain": 0.7675161716395164,
     "DeviceType": 0.7615572188166763,
-    "os_group": 0.0,
-    "rel_hour": 0.0,
-    "dist_missing": 0.0,
-    "addr_missing": 0.0
+    "DeviceInfo": 0.7990551021099332,
+    "id_30": 0.868654113184543,
+    "id_31": 0.7624513157449114
   },
   "anomaly_days": 104,
   "anomaly_rate_min": 0.0109717868338558,
@@ -58,13 +61,13 @@
   "top_dimensions": [
     {
       "dimension": "addr_missing",
-      "value": "1.0",
+      "value": "1",
       "n": 65706,
       "rate": 0.11781268072930935,
       "wilson_low": 0.11536996573530742,
       "wilson_high": 0.12030008177995591,
       "lift": 3.367037723364775,
-      "loss_share": 0.12335418617653808,
+      "loss_share": 0.12335418617653807,
       "p_holm": 0.0
     },
     {
@@ -86,7 +89,7 @@
       "wilson_low": 0.09658849829887985,
       "wilson_high": 0.11643071182449714,
       "lift": 3.0323373578402943,
-      "loss_share": 0.012797963189367444,
+      "loss_share": 0.012797963189367443,
       "p_holm": 3.951849335540296e-80
     },
     {
@@ -108,7 +111,7 @@
       "wilson_low": 0.09471100009445764,
       "wilson_high": 0.09832634394882554,
       "lift": 2.7580316050590152,
-      "loss_share": 0.26319506649890295,
+      "loss_share": 0.2631950664989029,
       "p_holm": 0.0
     }
   ],
@@ -116,7 +119,7 @@
     "first_rate": 0.025316549922211717,
     "last_rate": 0.04387402148188604,
     "total_change": 0.01855747155967432,
-    "structure_effect": -0.001481050419194533,
+    "structure_effect": -0.0014810504191945335,
     "rate_effect": 0.02003852197886885,
     "detail": [
       {
@@ -127,11 +130,11 @@
         "r1": 0.1824175824175824
       },
       {
-        "product": "S",
-        "w0": 0.02240600272445083,
-        "w1": 0.022574185326779538,
-        "r0": 0.02558139534883721,
-        "r1": 0.13709677419354838
+        "product": "H",
+        "w0": 0.1555988953319587,
+        "w1": 0.030038230475150193,
+        "r0": 0.018418408840836245,
+        "r1": 0.07272727272727272
       },
       {
         "product": "R",
@@ -141,18 +144,18 @@
         "r1": 0.07894736842105263
       },
       {
+        "product": "S",
+        "w0": 0.02240600272445083,
+        "w1": 0.022574185326779538,
+        "r0": 0.02558139534883721,
+        "r1": 0.13709677419354838
+      },
+      {
         "product": "W",
         "w0": 0.5508154742852038,
         "w1": 0.8161296195157474,
         "r0": 0.018879398886426292,
         "r1": 0.024091010484050858
-      },
-      {
-        "product": "H",
-        "w0": 0.1555988953319587,
-        "w1": 0.030038230475150193,
-        "r0": 0.018418408840836245,
-        "r1": 0.07272727272727272
       }
     ]
   },
@@ -209,6 +212,7 @@
       "amount_coverage": 0.0867778655927231,
       "random_expected_frauds": 94.8224040350723,
       "random_expected_amount_share": 0.016286912407260785,
+      "test_fraud_transactions": 5822,
       "random_expected_precision": 0.03414562622796986
     },
     {
@@ -224,6 +228,7 @@
       "amount_coverage": 0.08222405587772229,
       "random_expected_frauds": 106.90995571977362,
       "random_expected_amount_share": 0.01836309785636785,
+      "test_fraud_transactions": 5822,
       "random_expected_precision": 0.03414562622796986
     },
     {
@@ -239,10 +244,13 @@
       "amount_coverage": 0.15416889322183952,
       "random_expected_frauds": 274.4625436204217,
       "random_expected_amount_share": 0.04714231254215419,
+      "test_fraud_transactions": 5822,
       "random_expected_precision": 0.03414562622796986
     }
   ],
   "ulb": {
+    "total_transactions": 284807,
+    "fraud_transactions": 492,
     "fraud_mean": 122.21132113821139,
     "normal_mean": 88.29102242231328,
     "fraud_median": 9.25,
