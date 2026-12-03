@@ -1,0 +1,5 @@
+# IEEE-CIS 交易风险分析报告
+
+主样本共 {{ "{:,.0f}".format(s.total_transactions) }} 笔，欺诈率为 {{ "{:.2%}".format(s.fraud_rate) }}，欺诈交易金额合计 {{ "{:,.2f}".format(s.fraud_amount_approx) }}。金额是 `TransactionAmt` 求和近似，不代表实际赔付；使用相对时间且时区未知。
+
+欺诈金额占比为 {{ "{:.2%}".format(s.fraud_amount_rate) }}。首尾 30 天分块欺诈率变化 {{ "{:.4%}".format(s.mix.total_change) }}，结构效应 {{ "{:.4%}".format(s.mix.structure_effect) }}，费率效应 {{ "{:.4%}".format(s.mix.rate_effect) }}。这是描述性归因，不作因果解释。
