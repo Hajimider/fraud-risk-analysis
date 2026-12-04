@@ -101,19 +101,28 @@ def header(k, title, summary, appendix=False):
         st.markdown(f"**本页结论**　{summary}")
 
 
-def metric(label, value, delta=None, chart_data=None, help=None):
+def metric(label, value, delta, *, delta_color, delta_arrow="off", chart_data=None, help=None):
     opts = {}
     if chart_data is not None:
         opts.update(chart_data=list(chart_data), chart_type="line")
     if help:
         opts["help"] = help
-    st.metric(label, value, delta, delta_color="off", border=True, width="stretch", **opts)
+    st.metric(
+        label,
+        value,
+        delta,
+        delta_color=delta_color,
+        delta_arrow=delta_arrow,
+        border=True,
+        width="stretch",
+        **opts,
+    )
 
 
 def cards(items):
     with st.container(horizontal=True, gap="small"):
-        for item in items:
-            metric(*item)
+        for label, value, delta, options in items:
+            metric(label, value, delta, **options)
 
 
 def table(frame, height=350, column_config=None):
@@ -149,26 +158,35 @@ if page == "总览":
         f"观察到 {s['anomaly_days']} 个相对日超出发现期基准 p 控制限；异常不是业务事故认定。欺诈金额按 TransactionAmt 求和，仅为损失近似。",
     )
     with st.container(horizontal=True, gap="small"):
-        metric("交易笔数", f"{s['total_transactions']:,}", "样本内记录", daily.n.tail(42))
+        metric(
+            "交易笔数",
+            f"{s['total_transactions']:,}",
+            "样本内记录",
+            delta_color="blue",
+            chart_data=daily.n.tail(42),
+        )
         metric(
             "笔数欺诈率",
             f"{s['fraud_rate']:.2%}",
             f"Wilson 95% {s['fraud_rate_wilson_low']:.2%}–{s['fraud_rate_wilson_high']:.2%}",
-            daily.rate.rolling(7, min_periods=1).mean().tail(42),
-            "Sparkline 为最近 42 个有效观察日的 7 日滚动欺诈率均值。",
+            delta_color="violet",
+            chart_data=daily.rate.rolling(7, min_periods=1).mean().tail(42),
+            help="Sparkline 为最近 42 个有效观察日的 7 日滚动欺诈率均值。",
         )
         metric(
             "欺诈金额近似",
             f"${s['fraud_amount_approx']:,.0f}",
-            f"金额欺诈率 +{s['fraud_amount_rate_bp']:.1f} bp",
-            daily.fraud_amount.tail(42),
+            f"金额欺诈率 {s['fraud_amount_rate_bp']:.1f} bp",
+            delta_color="orange",
+            chart_data=daily.fraud_amount.tail(42),
             help="欺诈交易 TransactionAmt 加总，不代表实际损失或赔付。",
         )
         metric(
             "p 控制图超限日",
             f"{s['anomaly_days']} / {len(daily)}",
             f"峰值相对日 {int(peak.rel_day)} · {peak.rate:.2%}" if peak is not None else "无超限日",
-            (daily.rate.lt(daily.lower) | daily.rate.gt(daily.upper))
+            delta_color="red",
+            chart_data=(daily.rate.lt(daily.lower) | daily.rate.gt(daily.upper))
             .rolling(7, min_periods=1)
             .sum()
             .tail(42),
@@ -243,7 +261,7 @@ if page == "总览":
         base.mark_bar()
         .encode(
             y=alt.Y("n:Q", title="每日交易笔数"),
-            color=alt.condition("datum.异常", alt.value("#DC2626"), alt.value("#CBD5E1")),
+            color=alt.condition("datum.异常", alt.value("#DC2626"), alt.value("#93C5FD")),
         )
         .properties(height=105, title="每日交易量")
     )
@@ -446,9 +464,9 @@ elif page == "损失帕累托":
     )
     cards(
         [
-            ("目标覆盖组合数", f"{needed:,}", f"实际覆盖 {achieved:.2%}"),
-            ("组合对应交易量", f"{tx:,}", f"占全体 {share:.2%}"),
-            ("观察期组合总数", f"{len(pareto):,}", "每组合至少 30 笔"),
+            ("目标覆盖组合数", f"{needed:,}", f"实际覆盖 {achieved:.2%}", {"delta_color": "blue"}),
+            ("组合对应交易量", f"{tx:,}", f"占全体 {share:.2%}", {"delta_color": "orange"}),
+            ("观察期组合总数", f"{len(pareto):,}", "每组合至少 30 笔", {"delta_color": "green"}),
         ]
     )
     if not pareto.empty:
@@ -533,7 +551,7 @@ elif page == "损失帕累托":
         )
         diag = (
             alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]}))
-            .mark_line(color="#94A3B8", strokeDash=[5, 4])
+            .mark_line(color="#D97706", strokeDash=[5, 4])
             .encode(x="x:Q", y="y:Q")
         )
         chart((l + diag).properties(height=225, title="累计交易量与累计欺诈金额集中度"), 265)
@@ -569,10 +587,20 @@ elif page == "变化归因":
     )
     cards(
         [
-            ("Block 0 期初欺诈率", f"{m['first_rate']:.2%}", "分块 0"),
-            ("Block 5 期末欺诈率", f"{m['last_rate']:.2%}", "分块 5"),
-            ("总变化", f"{b - a:+.2f} bp", "欺诈率差 × 10,000"),
-            ("结构 / 费率效应", f"{structure:+.2f} / {rate:+.2f} bp", "两项之和为总变化"),
+            ("Block 0 期初欺诈率", f"{m['first_rate']:.2%}", "分块 0", {"delta_color": "blue"}),
+            ("Block 5 期末欺诈率", f"{m['last_rate']:.2%}", "分块 5", {"delta_color": "red"}),
+            (
+                "总变化",
+                f"{b - a:+.2f} bp",
+                "欺诈率差 × 10,000",
+                {"delta_color": "red", "delta_arrow": "up" if b > a else "down" if b < a else "off"},
+            ),
+            (
+                "结构 / 费率效应",
+                f"{structure:+.2f} / {rate:+.2f} bp",
+                "两项之和为总变化",
+                {"delta_color": "orange"},
+            ),
         ]
     )
     steps = [
@@ -703,16 +731,24 @@ elif page == "规则回测":
     ratio = r.precision / base_precision if base_precision else 0
     cards(
         [
-            ("选中规则数", f"{int(r.rules_selected)}", f"容量 {cap}"),
-            ("回测复核笔数", f"{int(r.n_reviewed):,}", "Block 4–5"),
+            ("选中规则数", f"{int(r.rules_selected)}", f"容量 {cap}", {"delta_color": "blue"}),
+            ("回测复核笔数", f"{int(r.n_reviewed):,}", "Block 4–5", {"delta_color": "violet"}),
             (
                 "回测精确率",
                 f"{r.precision:.2%}",
                 f"随机基线 {ratio:.2f}×",
-                None,
-                f"Wilson 95% {r.precision_wilson_low:.2%}–{r.precision_wilson_high:.2%}；随机基线精确率 {base_precision:.2%}",
+                {
+                    "delta_color": "green",
+                    "delta_arrow": "up" if ratio > 1 else "off",
+                    "help": f"Wilson 95% {r.precision_wilson_low:.2%}–{r.precision_wilson_high:.2%}；随机基线精确率 {base_precision:.2%}",
+                },
             ),
-            ("召回率 / 金额覆盖", f"{r.recall:.2%} / {r.amount_coverage:.2%}", "回测期"),
+            (
+                "召回率 / 金额覆盖",
+                f"{r.recall:.2%} / {r.amount_coverage:.2%}",
+                "回测期",
+                {"delta_color": "blue"},
+            ),
         ]
     )
     measure = measure or "精确率"
@@ -796,7 +832,7 @@ elif page == "规则回测":
         extent = max(float(v.precision_discovery.max()), float(v.precision_test.max()), 0.01) * 1.08
         ref = (
             alt.Chart(pd.DataFrame({"x": [0, extent], "y": [0, extent]}))
-            .mark_line(color="#64748B", strokeDash=[6, 4])
+            .mark_line(color="#6D28D9", strokeDash=[6, 4])
             .encode(x="x:Q", y="y:Q")
         )
         chart((scatter + ref).properties(height=255), 295)
@@ -883,10 +919,30 @@ else:
     )
     cards(
         [
-            ("欺诈均值", f"{us['fraud_mean']:.2f}", f"正常均值 {us['normal_mean']:.2f}"),
-            ("正常均值", f"{us['normal_mean']:.2f}", f"欺诈均值 {us['fraud_mean']:.2f}"),
-            ("欺诈中位数", f"{us['fraud_median']:.2f}", f"正常中位数 {us['normal_median']:.2f}"),
-            ("正常中位数", f"{us['normal_median']:.2f}", f"欺诈中位数 {us['fraud_median']:.2f}"),
+            (
+                "欺诈均值",
+                f"{us['fraud_mean']:.2f}",
+                f"正常均值 {us['normal_mean']:.2f}",
+                {"delta_color": "red"},
+            ),
+            (
+                "正常均值",
+                f"{us['normal_mean']:.2f}",
+                f"欺诈均值 {us['fraud_mean']:.2f}",
+                {"delta_color": "green"},
+            ),
+            (
+                "欺诈中位数",
+                f"{us['fraud_median']:.2f}",
+                f"正常中位数 {us['normal_median']:.2f}",
+                {"delta_color": "orange"},
+            ),
+            (
+                "正常中位数",
+                f"{us['normal_median']:.2f}",
+                f"欺诈中位数 {us['fraud_median']:.2f}",
+                {"delta_color": "blue"},
+            ),
         ]
     )
     left, right = st.columns([1.3, 0.7])
