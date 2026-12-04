@@ -12,19 +12,19 @@ st.set_page_config(
     page_title="交易风险分析｜风控指挥台", page_icon=":material/shield:", layout="wide"
 )
 THEME = {
-    "view": {"stroke": None, "fill": "#0F172A"},
-    "background": "#0F172A",
+    "view": {"stroke": None, "fill": "transparent"},
+    "background": "transparent",
     "font": "sans-serif",
     "axis": {
-        "labelColor": "#CBD5E1",
-        "titleColor": "#CBD5E1",
-        "gridColor": "#334155",
-        "domainColor": "#475569",
-        "tickColor": "#475569",
+        "labelColor": "#475569",
+        "titleColor": "#0F172A",
+        "gridColor": "#E2E8F0",
+        "domainColor": "#CBD5E1",
+        "tickColor": "#CBD5E1",
     },
-    "legend": {"labelColor": "#CBD5E1", "titleColor": "#CBD5E1"},
-    "title": {"color": "#F1F5F9", "fontSize": 15, "anchor": "start"},
-    "header": {"labelColor": "#CBD5E1", "titleColor": "#CBD5E1"},
+    "legend": {"labelColor": "#334155", "titleColor": "#0F172A"},
+    "title": {"color": "#0F172A", "fontSize": 15, "anchor": "start"},
+    "header": {"labelColor": "#334155", "titleColor": "#0F172A"},
 }
 DIMS = {
     "ProductCD": "产品类型",
@@ -78,7 +78,7 @@ def style_chart(c):
         .configure_axis(labelFontSize=11, titleFontSize=11, labelLimit=160)
         .configure_legend(labelFontSize=11, titleFontSize=11)
         .configure_view(stroke=None)
-        .configure_title(fontSize=15, anchor="start", color="#F1F5F9")
+        .configure_title(fontSize=15, anchor="start", color="#0F172A")
     )
 
 
@@ -198,7 +198,7 @@ if page == "总览":
     legend = alt.Legend(orient="top", direction="horizontal", columns=4, title=None)
     colors = alt.Scale(
         domain=["每日欺诈率", "7 日滚动均值", "3σ 控制限", "超限异常点"],
-        range=["#60A5FA", "#FBBF24", "#60A5FA", "#F87171"],
+        range=["#1D4ED8", "#D97706", "#3B82F6", "#DC2626"],
     )
     layers = [
         base.transform_calculate(图层='"每日欺诈率"')
@@ -241,7 +241,7 @@ if page == "总览":
         base.mark_bar()
         .encode(
             y=alt.Y("n:Q", title="每日交易笔数"),
-            color=alt.condition("datum.异常", alt.value("#F87171"), alt.value("#334155")),
+            color=alt.condition("datum.异常", alt.value("#DC2626"), alt.value("#CBD5E1")),
         )
         .properties(height=105, title="每日交易量")
     )
@@ -285,7 +285,7 @@ if page == "总览":
         ).sort_values("缺失率", ascending=False)
         chart(
             alt.Chart(miss)
-            .mark_bar(cornerRadiusEnd=3, color="#38BDF8")
+            .mark_bar(cornerRadiusEnd=3, color="#0284C7")
             .encode(
                 y=alt.Y("field:N", sort="-x", title=None),
                 x=alt.X("缺失率:Q", axis=alt.Axis(format=".0%"), title="原始值缺失占比"),
@@ -344,19 +344,19 @@ elif page == "维度拆解":
             )
             bars = base.mark_bar(cornerRadiusEnd=3).encode(
                 x=alt.X("rate:Q", title="分组欺诈率", axis=alt.Axis(format=".1%")),
-                color=alt.condition("datum.lift >= 1", alt.value("#F87171"), alt.value("#34D399")),
+                color=alt.condition("datum.lift >= 1", alt.value("#DC2626"), alt.value("#059669")),
             )
-            err = base.mark_errorbar(color="#CBD5E1", ticks=True).encode(
+            err = base.mark_errorbar(color="#334155", ticks=True).encode(
                 x=alt.X("wilson_low:Q", title="分组欺诈率", axis=alt.Axis(format=".1%")),
                 x2="wilson_high:Q",
             )
             ref = (
                 alt.Chart(pd.DataFrame({"rate": [s["fraud_rate"]]}))
-                .mark_rule(color="#FBBF24", strokeDash=[5, 4])
+                .mark_rule(color="#D97706", strokeDash=[5, 4])
                 .encode(x="rate:Q")
             )
             chart((bars + err + ref).properties(height=350), 390)
-            st.caption(f"黄线为全局欺诈率 {s['fraud_rate']:.2%}；展示最多 15 组。")
+            st.caption(f"橙虚线为全局欺诈率 {s['fraud_rate']:.2%}；展示最多 15 组。")
     with right, st.container(border=True):
         st.markdown("**欺诈金额贡献 · 全体交易为分母**")
         if g.empty:
@@ -366,7 +366,7 @@ elif page == "维度拆解":
             z["分组"] = z.segment.astype(str)
             chart(
                 alt.Chart(z)
-                .mark_bar(cornerRadiusEnd=3, color="#A78BFA")
+                .mark_bar(cornerRadiusEnd=3, color="#6D28D9")
                 .encode(
                     y=alt.Y("分组:N", sort="-x", title=None),
                     x=alt.X("loss_share:Q", title="全局欺诈金额占比", axis=alt.Axis(format=".0%")),
@@ -465,7 +465,7 @@ elif page == "损失帕累托":
         show = p.head(45)
         bars = (
             alt.Chart(show)
-            .mark_bar(color="#60A5FA", opacity=0.78)
+            .mark_bar(color="#1D4ED8", opacity=0.78)
             .encode(
                 x=alt.X("rank:Q", title="损失组合排序", axis=alt.Axis(format="d")),
                 y=alt.Y("loss:Q", title="单组合欺诈金额近似", axis=alt.Axis(format="$,.0f")),
@@ -479,7 +479,7 @@ elif page == "损失帕累托":
         line = (
             alt.Chart(p)
             .mark_line(
-                color="#34D399", strokeWidth=2, point=alt.OverlayMarkDef(filled=True, size=25)
+                color="#059669", strokeWidth=2, point=alt.OverlayMarkDef(filled=True, size=25)
             )
             .encode(
                 x=alt.X("rank:Q", title="损失组合排序"),
@@ -492,12 +492,12 @@ elif page == "损失帕累托":
         )
         rule = (
             alt.Chart(pd.DataFrame({"target": [target]}))
-            .mark_rule(color="#FBBF24", strokeDash=[6, 4])
+            .mark_rule(color="#D97706", strokeDash=[6, 4])
             .encode(y=alt.Y("target:Q", axis=alt.Axis(format=".0%", orient="right")))
         )
         point = (
             alt.Chart(p.iloc[[min(needed - 1, len(p) - 1)]])
-            .mark_point(color="#F87171", filled=True, size=100)
+            .mark_point(color="#DC2626", filled=True, size=100)
             .encode(
                 x="rank:Q",
                 y=alt.Y("累计近似损失:Q", axis=alt.Axis(format=".0%", orient="right")),
@@ -512,12 +512,12 @@ elif page == "损失帕累托":
             325,
         )
         st.caption(
-            f"黄色线为动态目标 {target:.0%}，红点为达到目标的最少组合数 {needed}；双轴单位不同。"
+            f"橙虚线为动态目标 {target:.0%}，红点为达到目标的最少组合数 {needed}；双轴单位不同。"
         )
         l = (
             alt.Chart(p)
             .mark_line(
-                color="#A78BFA", strokeWidth=2.5, point=alt.OverlayMarkDef(filled=True, size=20)
+                color="#6D28D9", strokeWidth=2.5, point=alt.OverlayMarkDef(filled=True, size=20)
             )
             .encode(
                 x=alt.X(
@@ -533,7 +533,7 @@ elif page == "损失帕累托":
         )
         diag = (
             alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]}))
-            .mark_line(color="#64748B", strokeDash=[5, 4])
+            .mark_line(color="#94A3B8", strokeDash=[5, 4])
             .encode(x="x:Q", y="y:Q")
         )
         chart((l + diag).properties(height=225, title="累计交易量与累计欺诈金额集中度"), 265)
@@ -600,12 +600,12 @@ elif page == "变化归因":
         color=alt.Color(
             "类型:N",
             scale=alt.Scale(
-                domain=["基准", "结构", "费率"], range=["#60A5FA", "#34D399", "#F87171"]
+                domain=["基准", "结构", "费率"], range=["#1D4ED8", "#059669", "#DC2626"]
             ),
             legend=None,
         ),
     )
-    text = base.mark_text(dy=-8, color="#F1F5F9").encode(y="high:Q", text="标签:N")
+    text = base.mark_text(dy=-8, color="#0F172A").encode(y="high:Q", text="标签:N")
     chart((bar + text).properties(height=260, title="期初 → 结构效应 → 组内费率效应 → 期末"), 300)
     d = pd.DataFrame(m["detail"])
     d["结构贡献 bp"] = (d.w1 - d.w0) * d.r0 * 10000
@@ -629,7 +629,7 @@ elif page == "变化归因":
                 color=alt.Color(
                     "效应:N",
                     scale=alt.Scale(
-                        domain=["结构贡献 bp", "费率贡献 bp"], range=["#34D399", "#F87171"]
+                        domain=["结构贡献 bp", "费率贡献 bp"], range=["#059669", "#DC2626"]
                     ),
                     title=None,
                 ),
@@ -752,7 +752,7 @@ elif page == "规则回测":
                 ),
                 color=alt.Color(
                     "策略:N",
-                    scale=alt.Scale(domain=["规则组合", "随机抽检"], range=["#60A5FA", "#475569"]),
+                    scale=alt.Scale(domain=["规则组合", "随机抽检"], range=["#1D4ED8", "#94A3B8"]),
                     title=None,
                 ),
                 tooltip=[
@@ -771,7 +771,7 @@ elif page == "规则回测":
         v["规则"] = v.dimension + " · " + v.value
         scatter = (
             alt.Chart(v)
-            .mark_circle(opacity=0.8, stroke="#0F172A")
+            .mark_circle(opacity=0.85, stroke="#FFFFFF")
             .encode(
                 x=alt.X("precision_discovery:Q", title="发现期精确率", axis=alt.Axis(format=".0%")),
                 y=alt.Y("precision_test:Q", title="回测期精确率", axis=alt.Axis(format=".0%")),
@@ -779,7 +779,7 @@ elif page == "规则回测":
                 color=alt.Color(
                     "变化:Q",
                     title="精确率变化",
-                    scale=alt.Scale(domainMid=0, range=["#F87171", "#FBBF24", "#34D399"]),
+                    scale=alt.Scale(domainMid=0, range=["#DC2626", "#D97706", "#059669"]),
                 ),
                 tooltip=[
                     alt.Tooltip("规则:N"),
@@ -793,7 +793,7 @@ elif page == "规则回测":
         extent = max(float(v.precision_discovery.max()), float(v.precision_test.max()), 0.01) * 1.08
         ref = (
             alt.Chart(pd.DataFrame({"x": [0, extent], "y": [0, extent]}))
-            .mark_line(color="#E2E8F0", strokeDash=[6, 4])
+            .mark_line(color="#64748B", strokeDash=[6, 4])
             .encode(x="x:Q", y="y:Q")
         )
         chart((scatter + ref).properties(height=255), 295)
@@ -891,7 +891,7 @@ else:
         st.markdown("**金额分段 × 相对小时欺诈率**")
         heat = (
             alt.Chart(u)
-            .mark_rect(stroke="#0F172A", strokeWidth=1)
+            .mark_rect(stroke="#FFFFFF", strokeWidth=1)
             .encode(
                 x=alt.X(
                     "rel_hour:O",
@@ -927,7 +927,7 @@ else:
         hour["欺诈率"] = hour.frauds / hour.n
         chart(
             alt.Chart(hour)
-            .mark_line(color="#60A5FA", point=alt.OverlayMarkDef(filled=True, size=32))
+            .mark_line(color="#1D4ED8", point=alt.OverlayMarkDef(filled=True, size=32))
             .encode(
                 x=alt.X(
                     "rel_hour:Q",
