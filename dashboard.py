@@ -139,8 +139,7 @@ with st.sidebar:
         )
         st.markdown("发现期分块 **0–3**　·　时间外回测 **4–5**")
     st.caption("规则筛选仅用发现期；回测期仅用于时间外检验。")
-    page = st.selectbox("分析页面", pages)
-    st.divider()
+    page = st.radio("分析页面", pages, key="page_navigation")
     st.caption("金额为 `TransactionAmt` 损失近似；相关性非因果。")
 if page == "总览":
     peak = anomalies.sort_values("rate").iloc[-1] if not anomalies.empty else None
@@ -169,8 +168,11 @@ if page == "总览":
             "p 控制图超限日",
             f"{s['anomaly_days']} / {len(daily)}",
             f"峰值相对日 {int(peak.rel_day)} · {peak.rate:.2%}" if peak is not None else "无超限日",
-            (daily.rate.lt(daily.lower) | daily.rate.gt(daily.upper)).astype(int).tail(42),
-            help="Sparkline 表示每日是否超出 p 控制限（1 为超限）。",
+            (daily.rate.lt(daily.lower) | daily.rate.gt(daily.upper))
+            .rolling(7, min_periods=1)
+            .sum()
+            .tail(42),
+            help="Sparkline 为最近 42 个有效观察日中，每日向前 7 日窗口内超出 p 控制限的天数（1–7 天）。",
         )
     st.subheader(":material/show_chart: 相对日风险与交易量")
     lo, hi = int(daily.rel_day.min()), int(daily.rel_day.max())
@@ -193,25 +195,46 @@ if page == "总览":
     base = alt.Chart(v).encode(
         x=alt.X("rel_day:Q", title="相对日（时区未知）", axis=alt.Axis(format="d")), tooltip=tip
     )
+    legend = alt.Legend(orient="top", direction="horizontal", columns=4, title=None)
+    colors = alt.Scale(
+        domain=["每日欺诈率", "7 日滚动均值", "3σ 控制限", "超限异常点"],
+        range=["#60A5FA", "#FBBF24", "#60A5FA", "#F87171"],
+    )
     layers = [
-        base.mark_line(color="#60A5FA", strokeWidth=2).encode(
-            y=alt.Y("rate:Q", title="笔数欺诈率", axis=alt.Axis(format=".1%"))
+        base.transform_calculate(图层='"每日欺诈率"')
+        .mark_line(strokeWidth=2)
+        .encode(
+            y=alt.Y("rate:Q", title="笔数欺诈率", axis=alt.Axis(format=".1%")),
+            color=alt.Color("图层:N", scale=colors, legend=legend),
         )
     ]
     if limits:
         layers.append(
-            base.mark_area(color="#60A5FA", opacity=0.12).encode(
-                y=alt.Y("lower:Q", title="笔数欺诈率"), y2="upper:Q"
+            base.transform_calculate(图层='"3σ 控制限"')
+            .mark_area(opacity=0.12)
+            .encode(
+                y=alt.Y("lower:Q", title="笔数欺诈率"),
+                y2="upper:Q",
+                color=alt.Color("图层:N", scale=colors, legend=legend),
             )
         )
     if rolling:
         layers.append(
-            base.mark_line(color="#FBBF24", strokeDash=[6, 4], strokeWidth=2).encode(y="rolling7:Q")
+            base.transform_calculate(图层='"7 日滚动均值"')
+            .mark_line(strokeDash=[6, 4], strokeWidth=2)
+            .encode(
+                y="rolling7:Q", color=alt.Color("图层:N", scale=colors, legend=legend)
+            )
         )
     points = (
         base.transform_filter("datum.异常 === true" if highlight else "datum.n >= 30")
-        .mark_point(color="#F87171", filled=True, size=70)
-        .encode(y="rate:Q", tooltip=tip[:4])
+        .transform_calculate(图层='"超限异常点"')
+        .mark_point(filled=True, size=70)
+        .encode(
+            y="rate:Q",
+            color=alt.Color("图层:N", scale=colors, legend=legend),
+            tooltip=tip[:4],
+        )
     )
     top = alt.layer(*layers, points).properties(height=245, title="欺诈率、7 日滚动均值与 p 控制限")
     bars = (
@@ -296,7 +319,7 @@ elif page == "维度拆解":
     dim = next(k for k, val in DIMS.items() if val == label)
     g = dimensions[(dimensions.dimension == dim) & (dimensions.n >= minimum)].copy()
     sort = {"按 Lift 降序": "lift", "按损失贡献度降序": "fraud_amount", "按交易笔数降序": "n"}[
-        order
+        order or "按 Lift 降序"
     ]
     if not g.empty:
         g = g.sort_values(sort, ascending=False)
@@ -405,6 +428,9 @@ elif page == "维度拆解":
         )
 elif page == "损失帕累托":
     target_pct = st.session_state.get("pareto_target_pct", 80)
+    target_pct = st.slider(
+        "目标欺诈金额覆盖率", 50, 95, target_pct, 5, format="%d%%", key="pareto_target_pct"
+    )
     target = target_pct / 100
     needed = int((pareto.cum_loss_share < target).sum() + 1) if not pareto.empty else 0
     selected = pareto.head(needed)
@@ -417,17 +443,6 @@ elif page == "损失帕累托":
         "03 / 损失集中",
         "欺诈金额组合帕累托",
         f"按当前 {target:.0%} 覆盖目标，达到目标需 {needed} 个组合、对应 {tx:,} 笔交易（全量 {share:.2%}）；TransactionAmt 为损失近似，不代表实际赔付。",
-    )
-    target_pct = st.slider(
-        "目标欺诈金额覆盖率", 50, 95, target_pct, 5, format="%d%%", key="pareto_target_pct"
-    )
-    target = target_pct / 100
-    needed = int((pareto.cum_loss_share < target).sum() + 1) if not pareto.empty else 0
-    selected = pareto.head(needed)
-    tx = int(selected.n.sum())
-    share = tx / s["total_transactions"]
-    achieved = (
-        float(selected.loss.sum() / s["fraud_amount_approx"]) if s["fraud_amount_approx"] else 0
     )
     cards(
         [
@@ -697,6 +712,7 @@ elif page == "规则回测":
             ("召回率 / 金额覆盖", f"{r.recall:.2%} / {r.amount_coverage:.2%}", "回测期"),
         ]
     )
+    measure = measure or "精确率"
     specs = {
         "精确率": ("precision", "random_expected_precision", "比例"),
         "召回率": ("recall", "random_recall", "比例"),

@@ -46,13 +46,13 @@ def app():
 def test_all_pages_render_without_exceptions():
     for page in PAGES:
         at = app()
-        at.sidebar.selectbox[0].set_value(page).run()
+        at.sidebar.radio(key="page_navigation").set_value(page).run()
         assert not at.exception, (page, [e.message for e in at.exception])
 
 
 def test_all_page_two_dimensions_have_real_groups():
     at = app()
-    at.sidebar.selectbox[0].set_value("维度拆解").run()
+    at.sidebar.radio(key="page_navigation").set_value("维度拆解").run()
     for dimension in DIMENSIONS:
         at.selectbox[0].set_value(DIM_LABELS[dimension]).run()
         assert not at.exception, (dimension, [e.message for e in at.exception])
@@ -69,12 +69,23 @@ def test_dashboard_interactive_controls():
     at.slider[0].set_value((1, 182)).run()
     at.toggle[0].set_value(False).run()
     assert not at.exception
-    at.sidebar.selectbox[0].set_value("损失帕累托").run()
+    at.sidebar.radio(key="page_navigation").set_value("损失帕累托").run()
     at.slider[0].set_value(90).run()
     assert not at.exception
-    at.sidebar.selectbox[0].set_value("规则回测").run()
+    at.sidebar.radio(key="page_navigation").set_value("规则回测").run()
     at.segmented_control[0].set_value("5%").run()
     at.segmented_control[1].set_value("金额覆盖率").run()
+    assert not at.exception
+
+
+def test_segmented_control_none_falls_back_to_default():
+    at = app()
+    at.sidebar.radio(key="page_navigation").set_value("维度拆解").run()
+    at.segmented_control(key="dimension_order").set_value(None).run()
+    assert not at.exception
+
+    at.sidebar.radio(key="page_navigation").set_value("规则回测").run()
+    at.segmented_control(key="backtest_measure").set_value(None).run()
     assert not at.exception
 
 

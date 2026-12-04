@@ -17,3 +17,6 @@ chartCategoricalColors = ["#60A5FA", "#34D399", "#F87171", "#FBBF24", "#A78BFA",
 [theme.sidebar]
 backgroundColor = "#0B1220"
 secondaryBackgroundColor = "#1E293B"
+
+[client]
+toolbarMode = "minimal"
