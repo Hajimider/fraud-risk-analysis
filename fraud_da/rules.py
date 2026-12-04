@@ -99,50 +99,59 @@ def backtest(df: pd.DataFrame, candidates: pd.DataFrame) -> pd.DataFrame:
 def rule_combinations(df: pd.DataFrame, candidates: pd.DataFrame) -> pd.DataFrame:
     discovery = df[df.block_30d.isin([0, 1, 2, 3])]
     test = df[df.block_30d.isin([4, 5])]
-    ranked = candidates.assign(
-        value_per_hit=candidates.fraud_amount_discovery / candidates.n_discovery
-    ).sort_values("value_per_hit", ascending=False)
+    remaining = candidates.to_dict("records")
+    discovery_mask = pd.Series(False, index=discovery.index)
+    queue = []
+    discovery_limit = max(1, int(len(discovery) * 0.05))
+
+    # Rank once on discovery-only marginal fraud amount per newly reviewed case.
+    while remaining and int(discovery_mask.sum()) < discovery_limit:
+        best, best_mask, best_value = None, None, -1.0
+        for rule in remaining:
+            matched = _mask(discovery, rule["dimension"], rule["value"]) & ~discovery_mask
+            n_new = int(matched.sum())
+            if not n_new:
+                continue
+            amount = float(
+                discovery.loc[matched & discovery.isFraud.eq(1), "TransactionAmt"].sum()
+            )
+            value = amount / n_new
+            if value > best_value:
+                best, best_mask, best_value = rule, matched, value
+        if best is None:
+            break
+        queue.append(best)
+        discovery_mask |= best_mask
+        remaining.remove(best)
+
+    test_mask = pd.Series(False, index=test.index)
+    priorities = pd.Series(len(queue), index=test.index, dtype="int64")
+    for priority, rule in enumerate(queue):
+        matched = _mask(test, rule["dimension"], rule["value"]) & ~test_mask
+        priorities.loc[matched] = priority
+        test_mask |= matched
+
+    ranked_hits = test.loc[test_mask].assign(_priority=priorities.loc[test_mask])
+    ranked_hits = ranked_hits.sort_values("_priority", kind="stable")
+    fraud_rate = test.isFraud.mean() if len(test) else 0
     rows = []
     for capacity in (0.02, 0.03, 0.05):
-        discovery_limit = max(1, int(len(discovery) * capacity))
         test_limit = max(1, int(len(test) * capacity))
-        discovery_mask = pd.Series(False, index=discovery.index)
-        selected = []
-        for rule in ranked.to_dict("records"):
-            rule_mask = _mask(discovery, rule["dimension"], rule["value"])
-            incremental = int((rule_mask & ~discovery_mask).sum())
-            if incremental and int(discovery_mask.sum()) + incremental <= discovery_limit:
-                selected.append(rule)
-                discovery_mask |= rule_mask
-        priorities = pd.Series(0.0, index=test.index)
-        test_mask = pd.Series(False, index=test.index)
-        for rule in selected:
-            matched = _mask(test, rule["dimension"], rule["value"])
-            score = float(rule["value_per_hit"])
-            priorities.loc[matched] = priorities.loc[matched].clip(lower=score)
-            test_mask |= matched
-        hits = (
-            test.loc[test_mask]
-            .assign(_priority=priorities.loc[test_mask])
-            .sort_values("_priority", ascending=False)
-            .head(test_limit)
-            .drop(columns="_priority")
-        )
+        hits = ranked_hits.head(test_limit).drop(columns="_priority")
         n_reviewed = len(hits)
-        fraud_rate = test.isFraud.mean() if len(test) else 0
         fraud_count = int(hits.isFraud.sum())
         ci_low, ci_high = wilson(fraud_count, n_reviewed)
         rows.append(
             {
                 "capacity": capacity,
-                "rules_selected": len(selected),
+                "rules_selected": len(queue),
                 "n_reviewed": n_reviewed,
                 "n_hit": n_reviewed,
                 "fraud_count": fraud_count,
                 "precision": hits.isFraud.mean() if n_reviewed else 0,
                 "precision_wilson_low": ci_low,
                 "precision_wilson_high": ci_high,
-                "recall": hits.isFraud.sum() / max(test.isFraud.sum(), 1),
+                "recall": fraud_count / max(int(test.isFraud.sum()), 1),
                 "amount_coverage": hits.loc[hits.isFraud.eq(1), "TransactionAmt"].sum()
                 / max(test.loc[test.isFraud.eq(1), "TransactionAmt"].sum(), 1),
                 "random_expected_frauds": n_reviewed * fraud_rate,

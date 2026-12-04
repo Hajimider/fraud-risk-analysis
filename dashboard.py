@@ -180,11 +180,13 @@ if page == "总览":
     with q1:
         window = st.slider("相对日窗口", lo, hi, (lo, hi), key="overview_window")
     with q2, st.container(horizontal=True):
-        limits = st.toggle("显示 3σ 控制限", True, key="overview_limits")
+        limit_mode = st.segmented_control("控制限口径", ["标准二项 3σ", "Laney p′ 校准"], default="标准二项 3σ", key="overview_limit_mode")
+        limits = st.toggle("显示控制限", True, key="overview_limits")
         rolling = st.toggle("显示 7 日均值", True, key="overview_rolling")
         highlight = st.toggle("仅突出异常日", True, key="overview_highlight")
     v = daily[daily.rel_day.between(*window)].copy()
-    v["异常"] = v.rate.lt(v.lower) | v.rate.gt(v.upper)
+    lower_col, upper_col = ("lower_laney", "upper_laney") if limit_mode == "Laney p′ 校准" else ("lower", "upper")
+    v["异常"] = v.rate.lt(v[lower_col]) | v.rate.gt(v[upper_col])
     tip = [
         alt.Tooltip("rel_day:Q", title="相对日", format=".0f"),
         alt.Tooltip("n:Q", title="交易笔数", format=","),
@@ -197,7 +199,7 @@ if page == "总览":
     )
     legend = alt.Legend(orient="top", direction="horizontal", columns=4, title=None)
     colors = alt.Scale(
-        domain=["每日欺诈率", "7 日滚动均值", "3σ 控制限", "超限异常点"],
+        domain=["每日欺诈率", "7 日滚动均值", "控制限", "超限异常点"],
         range=["#1D4ED8", "#D97706", "#3B82F6", "#DC2626"],
     )
     layers = [
@@ -297,14 +299,14 @@ if page == "总览":
             .properties(height=245),
             280,
         )
-    st.caption("控制限使用前 30 个有效相对日估计基线；滚动均值按有效观测日计算。")
+    st.caption("标准二项 3σ 与 Laney p′ 校准超限日数见上方指标；两者均以 Block 0 前 30 个有效相对日估计，Block 0 后欺诈率结构性抬升需另行监控。")
 elif page == "维度拆解":
     header(
         "02 / 风险分层",
         "维度风险与损失贡献",
         "欺诈率与欺诈金额占比回答不同问题；Wilson 区间体现估计不确定性，Holm 校正处理多重检验，相关性不能解释为因果。",
     )
-    a, b, c = st.columns([1.1, 1, 0.95])
+    a, b, c = st.columns([1.0, 0.9, 1.35])
     with a:
         label = st.selectbox("业务维度", list(DIMS.values()), key="dimension_choice")
     with b:
@@ -312,15 +314,13 @@ elif page == "维度拆解":
     with c:
         order = st.segmented_control(
             "排序方式",
-            ["按 Lift 降序", "按损失贡献度降序", "按交易笔数降序"],
-            default="按 Lift 降序",
+            ["按 Lift", "按损失占比", "按笔数"],
+            default="按 Lift",
             key="dimension_order",
         )
     dim = next(k for k, val in DIMS.items() if val == label)
     g = dimensions[(dimensions.dimension == dim) & (dimensions.n >= minimum)].copy()
-    sort = {"按 Lift 降序": "lift", "按损失贡献度降序": "fraud_amount", "按交易笔数降序": "n"}[
-        order or "按 Lift 降序"
-    ]
+    sort = {"按 Lift": "lift", "按损失占比": "loss_share", "按笔数": "n"}[order or "按 Lift"]
     if not g.empty:
         g = g.sort_values(sort, ascending=False)
     left, right = st.columns(2)
@@ -332,7 +332,7 @@ elif page == "维度拆解":
             z = g.head(15).copy().reset_index(drop=True)
             z["分组"] = z.segment.astype(str)
             base = alt.Chart(z).encode(
-                y=alt.Y("分组:N", sort="-x", title=None),
+                y=alt.Y("分组:N", sort=z["分组"].tolist(), title=None),
                 tooltip=[
                     alt.Tooltip("分组:N"),
                     alt.Tooltip("n:Q", title="交易笔数", format=","),
@@ -427,6 +427,11 @@ elif page == "维度拆解":
             },
         )
 elif page == "损失帕累托":
+    header(
+        "03 / 损失集中",
+        "欺诈金额组合帕累托",
+        "展示欺诈金额在产品、卡类型与金额组合中的集中程度；TransactionAmt 为损失近似，不代表实际赔付。",
+    )
     target_pct = st.session_state.get("pareto_target_pct", 80)
     target_pct = st.slider(
         "目标欺诈金额覆盖率", 50, 95, target_pct, 5, format="%d%%", key="pareto_target_pct"
@@ -438,11 +443,6 @@ elif page == "损失帕累托":
     share = tx / s["total_transactions"]
     achieved = (
         float(selected.loss.sum() / s["fraud_amount_approx"]) if s["fraud_amount_approx"] else 0
-    )
-    header(
-        "03 / 损失集中",
-        "欺诈金额组合帕累托",
-        f"按当前 {target:.0%} 覆盖目标，达到目标需 {needed} 个组合、对应 {tx:,} 笔交易（全量 {share:.2%}）；TransactionAmt 为损失近似，不代表实际赔付。",
     )
     cards(
         [
@@ -610,7 +610,7 @@ elif page == "变化归因":
     d = pd.DataFrame(m["detail"])
     d["结构贡献 bp"] = (d.w1 - d.w0) * d.r0 * 10000
     d["费率贡献 bp"] = d.w1 * (d.r1 - d.r0) * 10000
-    left, right = st.columns([0.9, 1.1])
+    left, right = st.columns([0.75, 1.25])
     with left, st.container(border=True):
         st.markdown("**各产品结构与费率贡献**")
         long = d.melt(
@@ -619,61 +619,64 @@ elif page == "变化归因":
             var_name="效应",
             value_name="贡献 bp",
         )
-        chart(
-            alt.Chart(long)
-            .mark_bar()
-            .encode(
-                y=alt.Y("product:N", title="产品", sort="-x"),
-                x=alt.X("贡献 bp:Q", title="欺诈率变化贡献（bp）"),
-                yOffset="效应:N",
-                color=alt.Color(
-                    "效应:N",
-                    scale=alt.Scale(
-                        domain=["结构贡献 bp", "费率贡献 bp"], range=["#059669", "#DC2626"]
-                    ),
-                    title=None,
+        bars = alt.Chart(long).mark_bar().encode(
+            y=alt.Y("product:N", title="产品", sort="-x"),
+            x=alt.X("贡献 bp:Q", title="欺诈率变化贡献（bp）"),
+            yOffset="效应:N",
+            color=alt.Color(
+                "效应:N",
+                scale=alt.Scale(
+                    domain=["结构贡献 bp", "费率贡献 bp"], range=["#059669", "#DC2626"]
                 ),
-                tooltip=[
-                    alt.Tooltip("product:N"),
-                    alt.Tooltip("效应:N"),
-                    alt.Tooltip("贡献 bp:Q", format="+.2f"),
-                ],
-            )
-            .properties(height=255),
-            295,
+                legend=alt.Legend(orient="top", direction="horizontal", columns=2, title=None),
+            ),
+            tooltip=[
+                alt.Tooltip("product:N"),
+                alt.Tooltip("效应:N"),
+                alt.Tooltip("贡献 bp:Q", format="+.2f"),
+            ],
         )
+        labels = alt.Chart(long).mark_text(align="left", dx=4, fontSize=10).encode(
+            y=alt.Y("product:N", sort="-x"),
+            x="贡献 bp:Q",
+            yOffset="效应:N",
+            text=alt.Text("贡献 bp:Q", format="+.1f"),
+        )
+        chart((bars + labels).properties(height=255), 295)
     with right, st.container(border=True):
         st.markdown("**ProductCD 分解明细**")
         out = d.rename(
             columns={
-                "product": "产品类型",
-                "w0": "Block 0 交易占比",
-                "w1": "Block 5 交易占比",
-                "r0": "Block 0 欺诈率",
-                "r1": "Block 5 欺诈率",
+                "product": "产品",
+                "w0": "Block 0 占比",
+                "w1": "Block 5 占比",
+                "r0": "Block 0 率",
+                "r1": "Block 5 率",
+                "结构贡献 bp": "结构 bp",
+                "费率贡献 bp": "费率 bp",
             }
         )
         table(
             out[
                 [
-                    "产品类型",
-                    "Block 0 交易占比",
-                    "Block 5 交易占比",
-                    "Block 0 欺诈率",
-                    "Block 5 欺诈率",
-                    "结构贡献 bp",
-                    "费率贡献 bp",
+                    "产品",
+                    "Block 0 占比",
+                    "Block 5 占比",
+                    "Block 0 率",
+                    "Block 5 率",
+                    "结构 bp",
+                    "费率 bp",
                 ]
             ],
             260,
             {
-                k: st.column_config.NumberColumn(format="percent")
-                for k in [
-                    "Block 0 交易占比",
-                    "Block 5 交易占比",
-                    "Block 0 欺诈率",
-                    "Block 5 欺诈率",
-                ]
+                "产品": st.column_config.TextColumn(width="small"),
+                "Block 0 占比": st.column_config.NumberColumn(format="percent", width="small"),
+                "Block 5 占比": st.column_config.NumberColumn(format="percent", width="small"),
+                "Block 0 率": st.column_config.NumberColumn(format="percent", width="small"),
+                "Block 5 率": st.column_config.NumberColumn(format="percent", width="small"),
+                "结构 bp": st.column_config.NumberColumn(format="%+.1f", width="small"),
+                "费率 bp": st.column_config.NumberColumn(format="%+.1f", width="small"),
             },
         )
 elif page == "规则回测":
@@ -743,7 +746,7 @@ elif page == "规则回测":
             alt.Chart(long)
             .mark_bar()
             .encode(
-                x=alt.X("复核容量:N", title="回测复核容量"),
+                x=alt.X("复核容量:N", title="回测复核容量", axis=alt.Axis(labelAngle=0)),
                 xOffset="策略:N",
                 y=alt.Y(
                     "值:Q",
@@ -945,5 +948,5 @@ else:
             315,
         )
     st.caption(
-        f"ULB 对照 {us['total_transactions']:,} 笔交易；金额分段×小时输出格均至少 30 笔。均值易受极端金额影响。"
+        f"ULB 对照 {us['total_transactions']:,} 笔交易；金额分段×小时输出格均至少 30 笔；>=1000 部分小时格子因交易不足 30 笔而留白。均值易受极端金额影响。"
     )

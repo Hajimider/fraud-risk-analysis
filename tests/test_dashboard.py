@@ -147,3 +147,18 @@ def test_report_metrics_are_consistent_and_privacy_safe():
         assert f"{s['fraud_rate']:.2%}" in text
         assert "因果" in text and "时区未知" in text
     assert (ROOT / "docs/dashboard_overview.png").is_file()
+
+
+def test_page_one_laney_switch_and_page_three_layout():
+    at = app()
+    at.segmented_control(key="overview_limit_mode").set_value("Laney p′ 校准").run()
+    assert not at.exception
+    at.sidebar.radio(key="page_navigation").set_value("损失帕累托").run()
+    assert not at.exception
+    source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+    page3 = source.split('elif page == "损失帕累托":', 1)[1].split('elif page == "变化归因":', 1)[0]
+    assert page3.index("    header(") < page3.index("    target_pct = st.slider(")
+    assert page3.count('"目标欺诈金额覆盖率"') == 1
+    page2 = source.split('elif page == "维度拆解":', 1)[1].split('elif page == "损失帕累托":', 1)[0]
+    assert 'sort=z["分组"].tolist()' in page2
+    assert '["按 Lift", "按损失占比", "按笔数"]' in page2

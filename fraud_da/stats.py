@@ -27,3 +27,9 @@ def holm(p_values):
 def p_limits(rate: float, n: int):
     sd = np.sqrt(rate * (1 - rate) / max(n, 1))
     return max(0.0, rate - 3 * sd), min(1.0, rate + 3 * sd)
+
+
+def laney_p_limits(rate: float, n: int, sigma_z: float):
+    """Return Laney p' limits using standardized overdispersion."""
+    sd = sigma_z * np.sqrt(rate * (1 - rate) / max(n, 1))
+    return max(0.0, rate - 3 * sd), min(1.0, rate + 3 * sd)
