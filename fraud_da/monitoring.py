@@ -1,28 +1,22 @@
 import pandas as pd
 
-from .stats import laney_p_limits, p_limits
+from .stats import p_limits
 
 
 def daily_monitoring(df: pd.DataFrame):
-    g = (
+    daily = (
         df.groupby("rel_day")
         .agg(n=("isFraud", "size"), frauds=("isFraud", "sum"), fraud_amount=("fraud_amount", "sum"))
         .reset_index()
+        .sort_values("rel_day")
     )
-    g["rate"] = g.frauds / g.n
-    g["rolling7"] = g.rate.rolling(7, min_periods=1).mean()
-    baseline = g.head(30)
-    p = baseline.frauds.sum() / baseline.n.sum() if len(baseline) else 0.0
-    lim = g.apply(lambda r: p_limits(p, int(r.n)), axis=1)
-    g["lower"] = [v[0] for v in lim]
-    g["upper"] = [v[1] for v in lim]
-    if len(baseline) > 1 and 0 < p < 1:
-        z = (baseline.rate - p) / (p * (1 - p) / baseline.n).pow(0.5)
-        sigma_z = max(float(z.diff().abs().mean() / 1.128), 1.0)
-    else:
-        sigma_z = 1.0
-    g["sigma_z"] = sigma_z
-    laney = g.apply(lambda r: laney_p_limits(p, int(r.n), sigma_z), axis=1)
-    g["lower_laney"] = [v[0] for v in laney]
-    g["upper_laney"] = [v[1] for v in laney]
-    return g, g[(g.rate < g.lower) | (g.rate > g.upper)]
+    daily["rate"] = daily.frauds / daily.n
+    daily["rolling7"] = daily.rate.rolling(7, min_periods=1).mean()
+    baseline = daily.head(30)
+    baseline_rate = baseline.frauds.sum() / baseline.n.sum() if len(baseline) else 0.0
+    daily[["lower", "upper"]] = daily.apply(
+        lambda row: pd.Series(p_limits(baseline_rate, int(row.n))), axis=1
+    )
+    daily["baseline_rate"] = baseline_rate
+    anomalies = daily[(daily.rate < daily.lower) | (daily.rate > daily.upper)]
+    return daily, anomalies

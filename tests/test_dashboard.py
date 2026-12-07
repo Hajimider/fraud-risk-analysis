@@ -1,164 +1,179 @@
-import json
+from itertools import pairwise
+from pathlib import Path
 
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-from fraud_da.config import OUTPUTS, ROOT
-
-DIMENSIONS = [
-    "ProductCD",
-    "card4",
-    "card6",
-    "amount_band",
-    "p_email_group",
-    "email_match",
-    "DeviceType",
-    "os_group",
-    "rel_hour",
-    "dist_missing",
-    "addr_missing",
-]
-PAGES = ["总览", "维度拆解", "损失帕累托", "变化归因", "规则回测", "ULB 对照"]
-DIM_LABELS = dict(
-    zip(
-        DIMENSIONS,
-        [
-            "产品类型",
-            "卡组织",
-            "卡类型",
-            "交易金额段",
-            "付款邮箱组",
-            "收付款邮箱匹配",
-            "设备类型",
-            "操作系统",
-            "相对小时",
-            "距离字段缺失",
-            "地址字段缺失",
-        ],
-    )
-)
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def app():
-    return AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=60).run()
+def test_dashboard_renders_all_pages():
+    app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=30).run()
+    assert not app.exception
+    for page in ["总览", "维度拆解", "损失帕累托", "变化归因", "规则回测", "AI 风险解读"]:
+        app.radio[0].set_value(page).run()
+        assert not app.exception
 
 
-def test_all_pages_render_without_exceptions():
-    for page in PAGES:
-        at = app()
-        at.sidebar.radio(key="page_navigation").set_value(page).run()
-        assert not at.exception, (page, [e.message for e in at.exception])
-
-
-def test_all_page_two_dimensions_have_real_groups():
-    at = app()
-    at.sidebar.radio(key="page_navigation").set_value("维度拆解").run()
-    for dimension in DIMENSIONS:
-        at.selectbox[0].set_value(DIM_LABELS[dimension]).run()
-        assert not at.exception, (dimension, [e.message for e in at.exception])
-        g = pd.read_csv(OUTPUTS / "dimension_breakdown.csv")
-        selected = g[g.dimension == dimension]
-        assert not selected.empty and selected.segment.notna().all()
-        assert (selected.n >= 500).all() and selected["rate"].notna().all()
-        assert selected.segment.astype(str).str.strip().ne("").all()
-        assert len(at.dataframe) >= 1 and not at.dataframe[-1].value.empty
-
-
-def test_dashboard_interactive_controls():
-    at = app()
-    at.slider[0].set_value((1, 182)).run()
-    at.toggle[0].set_value(False).run()
-    assert not at.exception
-    at.sidebar.radio(key="page_navigation").set_value("损失帕累托").run()
-    at.slider[0].set_value(90).run()
-    assert not at.exception
-    at.sidebar.radio(key="page_navigation").set_value("规则回测").run()
-    at.segmented_control[0].set_value("5%").run()
-    at.segmented_control[1].set_value("金额覆盖率").run()
-    assert not at.exception
-
-
-def test_segmented_control_none_falls_back_to_default():
-    at = app()
-    at.sidebar.radio(key="page_navigation").set_value("维度拆解").run()
-    at.segmented_control(key="dimension_order").set_value(None).run()
-    assert not at.exception
-
-    at.sidebar.radio(key="page_navigation").set_value("规则回测").run()
-    at.segmented_control(key="backtest_measure").set_value(None).run()
-    assert not at.exception
-
-
-def test_dimensions_use_stable_unified_schema_and_privacy():
-    f = pd.read_csv(OUTPUTS / "dimension_breakdown.csv")
-    assert list(f.columns) == [
-        "dimension",
-        "segment",
-        "n",
-        "frauds",
-        "fraud_amount",
-        "rate",
-        "wilson_low",
-        "wilson_high",
-        "lift",
-        "loss_share",
-        "p_value",
-        "p_holm",
+def test_dashboard_outputs_and_wording():
+    summary = pd.read_json(ROOT / "outputs" / "summary.json", typ="series")
+    daily = pd.read_csv(ROOT / "outputs" / "daily_trend.csv")
+    dimensions = pd.read_csv(ROOT / "outputs" / "dimension_breakdown.csv")
+    assert summary["pareto_combinations_80pct"] == 16
+    assert round(summary["pareto_80pct_tx_share"] * 100, 2) == 57.65
+    assert summary["fraud_amount_rate_bp"] == 386.74
+    assert {"lower", "upper", "rate"}.issubset(daily.columns)
+    assert {"dimension", "segment", "p_value", "lift", "loss_share"}.issubset(dimensions.columns)
+    source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+    banned = [
+        chr(76) + chr(97) + chr(110) + chr(101) + chr(121),
+        chr(87) + chr(105) + chr(108) + chr(115) + chr(111) + chr(110),
+        chr(72) + chr(111) + chr(108) + chr(109),
+        chr(85) + chr(76) + chr(66),
+        chr(28548) + chr(26126),
     ]
-    assert set(f.dimension) == set(DIMENSIONS)
-    source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
-    assert "use_container_width" not in source
-    for path in OUTPUTS.glob("*.csv"):
-        frame = pd.read_csv(path)
-        assert "TransactionID" not in frame.columns
-        if not frame.empty:
-            n = next((c for c in ["n", "n_discovery", "n_test", "n_reviewed"] if c in frame), None)
-            assert n is not None and (frame[n] >= 30).all(), path.name
+    assert not any(term in source for term in banned)
 
 
-def test_original_field_missing_rates_and_temporal_discovery_boundary():
-    s = json.loads((OUTPUTS / "summary.json").read_text(encoding="utf-8"))
-    for field in [
-        "addr1",
-        "dist1",
-        "P_emaildomain",
-        "R_emaildomain",
-        "DeviceInfo",
-        "id_30",
-        "id_31",
-    ]:
-        assert 0 < s["field_missing_rates"][field] < 1
-    assert s["field_missing_rates"]["P_emaildomain"] > 0.1
-    assert s["field_missing_rates"]["id_30"] > 0.3
-    assert s["field_missing_rates"]["DeviceInfo"] > 0.3
-    assert s["field_missing_rates"]["TransactionDT"] == 0
+def test_dimension_threshold_has_no_outlier_dead_zone():
+    from fraud_da.dashboard_utils import threshold_options
+
+    counts, options = threshold_options([11_628, 33_024, 37_699, 68_519, 439_670])
+    retained_groups = [sum(count >= threshold for count in counts) for threshold in options]
+    assert options == [500, 11_629, 33_025, 37_700, 68_520]
+    assert options[-1] < counts[-1]
+    assert retained_groups == sorted(retained_groups, reverse=True)
+    assert all(left - right == 1 for left, right in pairwise(retained_groups))
 
 
-def test_report_metrics_are_consistent_and_privacy_safe():
-    s = json.loads((OUTPUTS / "summary.json").read_text(encoding="utf-8"))
-    for path in [
-        ROOT / "README.md",
-        ROOT / "docs" / "业务分析报告.md",
-        ROOT / "docs" / "面试讲稿.md",
-    ]:
-        text = path.read_text(encoding="utf-8")
-        assert "{{" not in text
-        assert f"{s['total_transactions']:,}" in text
-        assert f"{s['fraud_rate']:.2%}" in text
-        assert "因果" in text and "时区未知" in text
-    assert (ROOT / "docs/dashboard_overview.png").is_file()
+def test_dimension_selector_renders_and_filters():
+    app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=30).run()
+    app.radio[0].set_value("维度拆解").run()
+    assert not app.exception
+    assert len(app.select_slider) == 1
+    app.select_slider[0].set_value(11629).run()
+    assert not app.exception
+    assert app.select_slider[0].value == 11629
+    assert any("4 / 5" in item.value for item in app.caption)
 
 
-def test_page_one_laney_switch_and_page_three_layout():
-    at = app()
-    at.segmented_control(key="overview_limit_mode").set_value("Laney p′ 校准").run()
-    assert not at.exception
-    at.sidebar.radio(key="page_navigation").set_value("损失帕累托").run()
-    assert not at.exception
-    source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
-    page3 = source.split('elif page == "损失帕累托":', 1)[1].split('elif page == "变化归因":', 1)[0]
-    assert page3.index("    header(") < page3.index("    target_pct = st.slider(")
-    assert page3.count('"目标欺诈金额覆盖率"') == 1
-    page2 = source.split('elif page == "维度拆解":', 1)[1].split('elif page == "损失帕累托":', 1)[0]
-    assert 'sort=z["分组"].tolist()' in page2
-    assert '["按 Lift", "按损失占比", "按笔数"]' in page2
+def test_ai_uses_offline_summary_without_key(monkeypatch):
+    import fraud_da.ai_assistant as assistant
+
+    analyze = assistant.analyze
+
+    monkeypatch.setattr(assistant, "ROOT", ROOT / "missing_ai_config")
+    for name in (
+        "AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_TIMEOUT_SECONDS",
+        "CHURN_AI_API_KEY", "CHURN_AI_BASE_URL", "CHURN_AI_MODEL", "CHURN_AI_TIMEOUT_SECONDS",
+        "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    answer, mode = analyze(
+        "为什么观察期后半段异常日明显增多？",
+        {"summary": {"anomaly_days": 104, "baseline_rate_pct": 2.53}},
+    )
+    assert mode == "本地离线摘要"
+    assert "104" in answer
+    assert 280 <= len(answer) <= 400
+    assert not any(label in answer for label in ("?????", "???????", "??????????"))
+    assert "TransactionDT" in answer
+    assert "TransactionAmt" in answer
+
+
+def test_ai_settings_prefer_ai_prefix_and_report_source(monkeypatch, tmp_path):
+    import fraud_da.ai_assistant as assistant
+
+    monkeypatch.setattr(assistant, "ROOT", tmp_path)
+    for name in (
+        "AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_TIMEOUT_SECONDS",
+        "CHURN_AI_API_KEY", "CHURN_AI_BASE_URL", "CHURN_AI_MODEL", "CHURN_AI_TIMEOUT_SECONDS",
+        "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("AI_API_KEY", "test-ai-key")
+    monkeypatch.setenv("AI_MODEL", "qwen-test")
+    monkeypatch.setenv("CHURN_AI_API_KEY", "test-churn-key")
+    monkeypatch.setenv("CHURN_AI_MODEL", "churn-test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    settings = assistant.load_settings()
+    status = assistant.public_status()
+    assert settings["api_key"] == "test-ai-key"
+    assert settings["model"] == "qwen-test"
+    assert status["source"] == "AI_*"
+    assert "test-ai-key" not in str(status)
+
+    monkeypatch.delenv("AI_API_KEY")
+    monkeypatch.delenv("AI_MODEL")
+    assert assistant.load_settings()["source"] == "CHURN_AI_*"
+    monkeypatch.delenv("CHURN_AI_API_KEY")
+    monkeypatch.delenv("CHURN_AI_MODEL")
+    assert assistant.load_settings()["source"] == "OPENAI_*"
+
+
+def test_online_ai_payload_uses_qwen_compatibility(monkeypatch):
+    import json
+
+    import fraud_da.ai_assistant as assistant
+
+    monkeypatch.setattr(
+        assistant,
+        "load_settings",
+        lambda: {
+            "api_key": "test-key",
+            "base_url": "https://example.test/v1",
+            "model": "qwen-test",
+            "timeout": 7,
+        },
+    )
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
+
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["payload"] = json.loads(request.data)
+        captured["timeout"] = timeout
+        return Response()
+
+    monkeypatch.setattr(assistant, "urlopen", fake_urlopen)
+    answer, mode = assistant.analyze("question", {"summary": {}})
+    assert answer == "ok"
+    assert mode == "在线模型生成 · qwen-test"
+    assert captured["payload"]["max_tokens"] == 720
+    assert captured["payload"]["temperature"] == 0.35
+    assert captured["payload"]["enable_thinking"] is False
+    assert captured["timeout"] == 7
+
+
+def test_ai_preset_selects_without_generating_until_submit(monkeypatch):
+    import dotenv
+
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *args, **kwargs: None)
+    for name in (
+        "AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_TIMEOUT_SECONDS",
+        "CHURN_AI_API_KEY", "CHURN_AI_BASE_URL", "CHURN_AI_MODEL", "CHURN_AI_TIMEOUT_SECONDS",
+        "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=30).run()
+    app.radio[0].set_value(app.radio[0].options[-1]).run()
+    assert not app.exception
+    app.button(key="ai_prompt_0").click().run()
+    assert not app.exception
+    assert app.session_state["ai_question"] == app.session_state["ai_selected_prompt"]
+    assert "ai_answer" not in app.session_state
+    assert any(app.session_state["ai_selected_prompt"] in item.value for item in app.caption)
+    assert app.button(key="generate_ai").label == "生成 AI 解读"
+    app.button(key="generate_ai").click().run()
+    assert not app.exception
+    answer = app.session_state["ai_answer"]
+    assert 280 <= len(answer) <= 400

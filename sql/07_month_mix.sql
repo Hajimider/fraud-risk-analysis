@@ -1,3 +1,27 @@
--- 业务问题：30 天分块产品结构排序如何？
--- 输入表：transactions；输出列：block_30d, ProductCD, n, frauds, fraud_rate, mix_rank
-WITH g AS (SELECT block_30d,ProductCD,COUNT(*) n,SUM(isFraud) frauds,1.0*SUM(isFraud)/COUNT(*) fraud_rate FROM transactions GROUP BY block_30d,ProductCD) SELECT *,RANK() OVER(PARTITION BY block_30d ORDER BY n DESC) mix_rank FROM g;
+-- 30 天时间块和产品线的风险结构
+WITH grouped AS (
+    SELECT
+        block_30d,
+        ProductCD,
+        COUNT(*) AS n,
+        SUM(isFraud) AS frauds,
+        SUM(fraud_amount) AS fraud_amount
+    FROM transactions
+    GROUP BY block_30d, ProductCD
+),
+ranked AS (
+    SELECT
+        *,
+        RANK() OVER (PARTITION BY block_30d ORDER BY n DESC) AS mix_rank
+    FROM grouped
+)
+SELECT
+    block_30d,
+    ProductCD,
+    n,
+    frauds,
+    1.0 * frauds / NULLIF(n, 0) AS fraud_rate,
+    fraud_amount,
+    mix_rank
+FROM ranked
+ORDER BY block_30d, mix_rank, ProductCD;

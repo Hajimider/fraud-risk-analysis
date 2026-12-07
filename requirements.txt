@@ -4,9 +4,6 @@ scipy
 pyarrow
 altair
 streamlit>=1.58,<2
-openpyxl
-jinja2
 python-dotenv
-PyMySQL
 pytest
 ruff

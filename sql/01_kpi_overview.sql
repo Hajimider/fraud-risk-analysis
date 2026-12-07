@@ -1,3 +1,17 @@
--- 业务问题：整体交易与欺诈规模是多少？
--- 输入表：transactions；输出列：transactions, frauds, fraud_rate, transaction_amount, fraud_amount
-SELECT COUNT(*) transactions,SUM(isFraud) frauds,1.0*SUM(isFraud)/COUNT(*) fraud_rate,SUM(TransactionAmt) transaction_amount,SUM(fraud_amount) fraud_amount FROM transactions;
+-- 总体交易与欺诈金额指标
+WITH totals AS (
+    SELECT
+        COUNT(*) AS transactions,
+        SUM(isFraud) AS frauds,
+        SUM(fraud_amount) AS fraud_amount,
+        SUM(TransactionAmt) AS transaction_amount
+    FROM transactions
+)
+SELECT
+    transactions,
+    frauds,
+    1.0 * frauds / NULLIF(transactions, 0) AS fraud_rate,
+    fraud_amount,
+    transaction_amount,
+    1.0 * fraud_amount / NULLIF(transaction_amount, 0) AS amount_fraud_rate
+FROM totals;

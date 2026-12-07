@@ -1,6 +1,6 @@
 [theme]
 base = "light"
-primaryColor = "#1D4ED8"
+primaryColor = "#2563EB"
 backgroundColor = "#F8FAFC"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#0F172A"
@@ -9,19 +9,22 @@ dataframeBorderColor = "#E2E8F0"
 dataframeHeaderBackgroundColor = "#F1F5F9"
 showWidgetBorder = true
 showSidebarBorder = true
-baseRadius = "8px"
-redColor = "#DC2626"
-greenColor = "#059669"
-yellowColor = "#D97706"
-orangeColor = "#EA580C"
-blueColor = "#1D4ED8"
-violetColor = "#6D28D9"
-chartCategoricalColors = ["#1D4ED8", "#059669", "#DC2626", "#D97706", "#6D28D9", "#0284C7"]
+baseRadius = "10px"
+buttonRadius = "8px"
+redColor = "#E11D48"
+greenColor = "#0EA5E9"
+yellowColor = "#F59E0B"
+orangeColor = "#F59E0B"
+blueColor = "#2563EB"
+violetColor = "#4F46E5"
+chartCategoricalColors = ["#2563EB", "#4F46E5", "#0EA5E9", "#F59E0B", "#E11D48", "#64748B"]
 
 [theme.sidebar]
 backgroundColor = "#F1F5F9"
 secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F172A"
 borderColor = "#E2E8F0"
+primaryColor = "#2563EB"
 
 [client]
 toolbarMode = "minimal"
