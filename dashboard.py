@@ -630,11 +630,19 @@ def render_pareto():
     if not pareto.empty:
         p = pareto_view(pareto)
         show = p.head(35)
+        rank_ticks = [1, 5, 10, 15, 20, 25, 30, 35]
+        rank_axis = alt.Axis(labelAngle=0, values=[t for t in rank_ticks if t <= len(show)])
         bars = (
             alt.Chart(show)
-            .mark_bar(size=32, cornerRadiusTopLeft=4, cornerRadiusTopRight=4, color="#2563EB", opacity=0.78)
+            .mark_bar(
+                width={"band": 0.72},
+                cornerRadiusTopLeft=3,
+                cornerRadiusTopRight=3,
+                color="#2563EB",
+                opacity=0.78,
+            )
             .encode(
-                x=alt.X("rank:Q", title="损失组合排序", axis=alt.Axis(format="d")),
+                x=alt.X("rank:O", title="损失组合排序", axis=rank_axis),
                 y=alt.Y("loss:Q", title="单组合欺诈金额近似", axis=alt.Axis(format="$,.0f")),
                 tooltip=[
                     alt.Tooltip("组合:N"),
@@ -649,7 +657,7 @@ def render_pareto():
                 color="#0EA5E9", strokeWidth=2, point=alt.OverlayMarkDef(filled=True, size=25)
             )
             .encode(
-                x=alt.X("rank:Q", title="损失组合排序"),
+                x=alt.X("rank:O", title="损失组合排序", axis=rank_axis),
                 y=alt.Y(
                     "累计近似损失:Q",
                     title="全局累计金额占比",
@@ -666,7 +674,7 @@ def render_pareto():
             alt.Chart(show.iloc[[min(needed - 1, len(show) - 1)]])
             .mark_point(color="#E11D48", filled=True, size=100)
             .encode(
-                x="rank:Q",
+                x=alt.X("rank:O", axis=rank_axis),
                 y=alt.Y("累计近似损失:Q", axis=alt.Axis(format=".0%", orient="right")),
                 tooltip=[alt.Tooltip("组合:N"), alt.Tooltip("累计近似损失:Q", format=".2%")],
             )
@@ -679,7 +687,7 @@ def render_pareto():
             325,
         )
         st.caption(
-            f"蓝柱对应左轴金额，绿线对应右轴累计占比，橙虚线为 {target:.0%} 目标，红点为交点；展示前 35 组。"
+            f"蓝柱对应左轴金额，浅蓝线对应右轴累计占比，橙虚线为 {target:.0%} 目标，红点为交点；展示前 35 组。"
         )
         l = (
             alt.Chart(p)
