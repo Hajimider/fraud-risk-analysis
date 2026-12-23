@@ -1,6 +1,8 @@
 import pandas as pd
 
-from .stats import p_limits
+from .stats import p_limits, p_prime_sigma
+
+BASELINE_DAYS = 30
 
 
 def daily_monitoring(df: pd.DataFrame):
@@ -12,11 +14,28 @@ def daily_monitoring(df: pd.DataFrame):
     )
     daily["rate"] = daily.frauds / daily.n
     daily["rolling7"] = daily.rate.rolling(7, min_periods=1).mean()
-    baseline = daily.head(30)
-    baseline_rate = baseline.frauds.sum() / baseline.n.sum() if len(baseline) else 0.0
-    daily[["lower", "upper"]] = daily.apply(
-        lambda row: pd.Series(p_limits(baseline_rate, int(row.n))), axis=1
-    )
+    daily["in_baseline"] = daily.rel_day.lt(daily.rel_day.min() + BASELINE_DAYS)
+    baseline = daily.loc[daily.in_baseline]
+    baseline_rate = float(baseline.frauds.sum() / baseline.n.sum())
+    sigma_z = p_prime_sigma(baseline_rate, baseline.rate, baseline.n, baseline.rel_day)
     daily["baseline_rate"] = baseline_rate
-    anomalies = daily[(daily.rate < daily.lower) | (daily.rate > daily.upper)]
-    return daily, anomalies
+    daily["sigma_z"] = sigma_z
+    daily["lower"], daily["upper"] = p_limits(baseline_rate, daily.n, sigma_z)
+    daily["classic_lower"], daily["classic_upper"] = p_limits(baseline_rate, daily.n)
+
+    # Shift before rolling: the day being evaluated never contributes to its own baseline.
+    calendar = daily.set_index("rel_day")[["n", "frauds"]].reindex(
+        range(int(daily.rel_day.min()), int(daily.rel_day.max()) + 1), fill_value=0
+    )
+    past = calendar.shift().rolling(BASELINE_DAYS, min_periods=BASELINE_DAYS).sum()
+    daily["rolling_baseline_rate"] = daily.rel_day.map(past.frauds / past.n.where(past.n > 0))
+    daily["rolling_lower"], daily["rolling_upper"] = p_limits(
+        daily.rolling_baseline_rate, daily.n, sigma_z
+    )
+    for name, lower, upper in (
+        ("anomaly", "lower", "upper"),
+        ("classic_anomaly", "classic_lower", "classic_upper"),
+        ("rolling_anomaly", "rolling_lower", "rolling_upper"),
+    ):
+        daily[name] = daily.rate.lt(daily[lower]) | daily.rate.gt(daily[upper])
+    return daily, daily.loc[daily.anomaly]

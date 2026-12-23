@@ -30,7 +30,6 @@ def load_settings():
 
     groups = [
         ("AI_*", "AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_TIMEOUT_SECONDS"),
-        ("CHURN_AI_*", "CHURN_AI_API_KEY", "CHURN_AI_BASE_URL", "CHURN_AI_MODEL", "CHURN_AI_TIMEOUT_SECONDS"),
         ("OPENAI_*", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_SECONDS"),
     ]
     api_key = next((os.getenv(group[1]) for group in groups if os.getenv(group[1])), "")

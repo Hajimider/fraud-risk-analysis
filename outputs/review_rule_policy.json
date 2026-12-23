@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "discovery_blocks": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "test_block_minimum": 4,
+  "capacity_rates": [
+    0.02,
+    0.03,
+    0.05
+  ],
+  "capacity_limit": "ceil(daily_transaction_count * capacity_rate)",
+  "ranking": [
+    "priority ASC",
+    "TransactionAmt DESC NULLS LAST",
+    "TransactionID ASC"
+  ],
+  "rules": [
+    {
+      "priority": 1,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "H"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "200-500"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'H' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500'"
+    },
+    {
+      "priority": 2,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "R"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "200-500"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'R' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500'"
+    },
+    {
+      "priority": 3,
+      "conditions": [
+        {
+          "dimension": "card6",
+          "value": "credit"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "200-500"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"card6\" AS TEXT), '缺失') = 'credit' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500'"
+    },
+    {
+      "priority": 4,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "C"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "100-200"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'C' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200'"
+    },
+    {
+      "priority": 5,
+      "conditions": [
+        {
+          "dimension": "rel_hour",
+          "value": "8"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"rel_hour\" AS TEXT), '缺失') = '8'"
+    },
+    {
+      "priority": 6,
+      "conditions": [
+        {
+          "dimension": "rel_hour",
+          "value": "9"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"rel_hour\" AS TEXT), '缺失') = '9'"
+    },
+    {
+      "priority": 7,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "H"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "100-200"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'H' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200'"
+    },
+    {
+      "priority": 8,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "S"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "100-200"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'S' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200'"
+    },
+    {
+      "priority": 9,
+      "conditions": [
+        {
+          "dimension": "ProductCD",
+          "value": "C"
+        },
+        {
+          "dimension": "amount_band",
+          "value": "50-100"
+        }
+      ],
+      "where_sql": "COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'C' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '50-100'"
+    }
+  ],
+  "sql_dialect": "SQLite",
+  "sql_parameters": {
+    "capacity_percent": [
+      2,
+      3,
+      5
+    ]
+  },
+  "sql_input": "transactions（由 fraud_da.transform.transform 派生后的同口径交易表）",
+  "sql": "WITH batch AS (\n  SELECT *, COUNT(*) OVER (PARTITION BY rel_day) AS daily_n,\n         CASE WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'H' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500' THEN 1 WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'R' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500' THEN 2 WHEN COALESCE(CAST(\"card6\" AS TEXT), '缺失') = 'credit' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '200-500' THEN 3 WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'C' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200' THEN 4 WHEN COALESCE(CAST(\"rel_hour\" AS TEXT), '缺失') = '8' THEN 5 WHEN COALESCE(CAST(\"rel_hour\" AS TEXT), '缺失') = '9' THEN 6 WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'H' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200' THEN 7 WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'S' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '100-200' THEN 8 WHEN COALESCE(CAST(\"ProductCD\" AS TEXT), '缺失') = 'C' AND COALESCE(CAST(\"amount_band\" AS TEXT), '缺失') = '50-100' THEN 9 END AS priority\n  FROM transactions WHERE block_30d >= 4\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (\n    PARTITION BY rel_day ORDER BY priority, TransactionAmt DESC, TransactionID\n  ) AS queue_position\n  FROM batch WHERE priority IS NOT NULL\n)\nSELECT TransactionID, rel_day, priority, queue_position\nFROM ranked WHERE queue_position <= (daily_n * :capacity_percent + 99) / 100\nORDER BY rel_day, queue_position;"
+}
