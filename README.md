@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
 [![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-16%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
+[![Pytest](https://img.shields.io/badge/Pytest-28%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
@@ -22,7 +22,7 @@
 
 ![IEEE-CIS 交易风险分析看板总览：浅云蓝与纯白亮色主题、每日欺诈率走势与过离散校正控制限](docs/dashboard_overview.png)
 
-总览页放了 4 张核心 KPI 卡片（交易笔数、笔数欺诈率、欺诈金额近似和超限日），下面按天画出欺诈率、7 日滚动均值、前 30 天加权基线（2.53%）以及交易量，右上角可以切换“过离散校正 / 经典二项 3σ / 前 30 日滑动”三种控制限。
+总览页放了 4 张核心 KPI 卡片（交易笔数、笔数欺诈率、欺诈金额近似和超限日），下面按天画出欺诈率、7 日滚动均值、前 30 天加权基线（2.53%）以及交易量，右上角可以切换“过离散校正 / 经典二项 3σ / 前 30 日滑动”三种控制限。关闭“仅标异常日”开关时，常规交易日以中性小点单独绘制，仅真实超限日标为珊瑚红“超限异常点”，点位悬停提示完整包含相对日、交易笔数、欺诈笔数、欺诈率与欺诈金额近似。
 
 ## 结果速览
 
@@ -83,7 +83,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-16 项 Pytest 测试覆盖字段派生、SQLite 与 Python 逐列对齐、Kitagawa 拆解恒等式、控制限逻辑、回测期标签防泄漏、AI 离线降级与 Qwen 兼容参数，以及 6 页 Streamlit 看板渲染。
+28 项 Pytest 测试覆盖字段派生、Schema 校验与 `--demo` 合成流、SQLite 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式、无当日自泄漏的滚动基线与 `align_daily`、规则边际去重冻结 / 按日 `ceil(n × cap)` 截断 / 导出 SQLite 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、AI 脱敏聚合证据校验与中文禁词、离线降级及 Qwen 兼容参数，以及 6 页 Streamlit 看板渲染。
 
 </details>
 
@@ -119,7 +119,7 @@ python -m pytest -q
   <tr>
     <td width="100%" valign="top">
       <img src="docs/dashboard_ai.png" alt="AI 风险解读页面与离线摘要卡片" width="100%" style="height: auto;" />
-      <p align="center"><b>AI 风险解读</b><br>只把脱敏汇总 JSON（含控制限对比、过离散系数和缺失率）发给模型。点预设问题只回填输入框，确认后手动触发；没配密钥时自动退回本地离线摘要。</p>
+      <p align="center"><b>AI 风险解读</b><br>只把脱敏汇总 JSON（含控制限对比、过离散系数、缺失率，以及帕累托 Top 16 组合、规则容量与跨期衰减、Kitagawa 拆解、高关联维度与高危异常日明细，不含 <code>TransactionID</code>）发给模型。点预设问题只回填输入框，确认后手动触发；没配密钥时自动退回本地离线摘要。</p>
     </td>
   </tr>
 </table>
@@ -185,7 +185,11 @@ ranked AS (
     SELECT
         *,
         SUM(loss) OVER (
-            ORDER BY loss DESC, ProductCD, card6, amount_band
+            ORDER BY
+                loss DESC,
+                (ProductCD IS NULL), ProductCD,
+                (card6 IS NULL), card6,
+                (amount_band IS NULL), amount_band
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS cumulative_loss
     FROM grouped
@@ -198,11 +202,19 @@ SELECT
     loss,
     1.0 * cumulative_loss / NULLIF(SUM(loss) OVER (), 0) AS cumulative_loss_share,
     1.0 * SUM(n) OVER (
-        ORDER BY loss DESC, ProductCD, card6, amount_band
+        ORDER BY
+            loss DESC,
+            (ProductCD IS NULL), ProductCD,
+            (card6 IS NULL), card6,
+            (amount_band IS NULL), amount_band
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
     ) / NULLIF(SUM(n) OVER (), 0) AS cumulative_transaction_share
 FROM ranked
-ORDER BY loss DESC, ProductCD, card6, amount_band;
+ORDER BY
+    loss DESC,
+    (ProductCD IS NULL), ProductCD,
+    (card6 IS NULL), card6,
+    (amount_band IS NULL), amount_band;
 ```
 
 ## 核心发现与数据明细
@@ -343,13 +355,13 @@ fraud-risk-analysis/
 │   ├── breakdown.py          # 11 维 Cramér's V、W/非 W 分层检查、帕累托与对称 Kitagawa 拆解
 │   ├── rules.py              # 向量化规则匹配、发现期冻结队列、按日容量回测与策略导出
 │   ├── stats.py              # 控制限、Wilson 95% 区间与 BH-FDR 校正
-│   ├── dashboard_utils.py    # 看板筛选阈值、帕累托展示与规则维度排序辅助
+│   ├── dashboard_utils.py    # 看板点位图层、脱敏 AI 报告构造、筛选阈值、帕累托展示与规则排序辅助
 │   └── ai_assistant.py       # 受约束的 AI 解读与离线摘要
 ├── sql/                      # 01–07 SQLite 聚合查询脚本
 ├── notebooks/                # 探索分析与规则回测 Notebook（含运行输出）
 ├── outputs/                  # summary.json、run_metadata.json、review_rule_policy.json 及 14 个聚合 CSV
 ├── docs/                     # 指标口径、业务分析报告及 6 页看板截图
-├── tests/                    # 转换、SQL 对齐、拆解恒等式、监控、防泄漏与看板测试
+├── tests/                    # 转换、统计检验、SQL/策略对齐、拆解恒等式、监控、防泄漏与看板测试
 ├── dashboard.py              # 6 页 Streamlit + Altair 交互式风控看板
 ├── pyproject.toml            # 项目元信息、Ruff 与 Pytest 配置
 ├── requirements.txt          # 依赖清单

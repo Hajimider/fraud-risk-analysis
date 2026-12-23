@@ -7,7 +7,13 @@ import streamlit as st
 
 from fraud_da.ai_assistant import analyze, public_status
 from fraud_da.config import OUTPUTS
-from fraud_da.dashboard_utils import pareto_view, rule_dimensions, threshold_options
+from fraud_da.dashboard_utils import (
+    build_ai_report,
+    overview_point_layers,
+    pareto_view,
+    rule_dimensions,
+    threshold_options,
+)
 
 st.set_page_config(
     page_title="IEEE-CIS 交易风控监控",
@@ -614,18 +620,20 @@ def render_overview():
             ),
             tooltip=tip,
         )
+        color_domain = ["每日欺诈率", "7 日滚动均值", "控制限", "超限异常点"]
+        color_range = [C_BLUE, C_AMBER, C_SKY_SOFT, C_CORAL]
+        if not highlight:
+            color_domain.append("常规交易日")
+            color_range.append(C_LINE_SOFT)
         legend = alt.Legend(
             orient="top",
             direction="horizontal",
-            columns=4,
+            columns=len(color_domain),
             title=None,
             symbolOpacity=1,
             offset=6,
         )
-        colors = alt.Scale(
-            domain=["每日欺诈率", "7 日滚动均值", "控制限", "超限异常点"],
-            range=[C_BLUE, C_AMBER, C_SKY_SOFT, C_CORAL],
-        )
+        colors = alt.Scale(domain=color_domain, range=color_range)
         layers = [
             base.transform_calculate(图层='"每日欺诈率"')
             .mark_line(strokeWidth=1.9)
@@ -654,18 +662,8 @@ def render_overview():
                 .mark_line(strokeDash=[5, 3], strokeWidth=1.75)
                 .encode(y="rolling7:Q", color=alt.Color("图层:N", scale=colors, legend=legend))
             )
-        vol_q25 = float(daily.n.quantile(0.25))
-        points = (
-            base.transform_filter(
-                "datum.异常 === true" if highlight else f"datum.n >= {vol_q25:.2f}"
-            )
-            .transform_calculate(图层='"超限异常点"')
-            .mark_point(filled=True, size=60, stroke="#FFFFFF", strokeWidth=1.2)
-            .encode(
-                y="rate:Q",
-                color=alt.Color("图层:N", scale=colors, legend=legend),
-                tooltip=tip[:4],
-            )
+        point_layers = overview_point_layers(
+            base, highlight=highlight, colors=colors, legend=legend, tooltip=tip
         )
         if low_col == "rolling_lower":
             layers.append(
@@ -703,7 +701,7 @@ def render_overview():
             .mark_rule(color=C_LINE_SOFT, strokeDash=[3, 3], strokeWidth=1)
             .encode(x="rel_day:Q")
         )
-        top_chart = alt.layer(*layers, points)
+        top_chart = alt.layer(*layers, *point_layers)
         if window[0] <= monitor["baseline_last_day"] <= window[1]:
             top_chart = top_chart + day_boundary
         top_chart = top_chart.properties(height=255).encode(
@@ -2046,33 +2044,7 @@ def render_ai():
         f'</div>'
     )
 
-    report = {
-        "summary": {
-            "total_transactions": s["total_transactions"],
-            "fraud_rate_pct": round(s["fraud_rate"] * 100, 2),
-            "anomaly_days": s["anomaly_days"],
-            "baseline_rate_pct": round(s["monitoring"]["baseline_rate"] * 100, 2),
-            "classic_anomaly_days": s["monitoring"]["classic"]["days"],
-            "dispersion_sigma_z": round(s["monitoring"]["sigma_z"], 2),
-            "pareto_combinations_80pct": s["pareto_combinations_80pct"],
-            "pareto_80pct_tx_share_pct": round(s["pareto_80pct_tx_share"] * 100, 2),
-            "capacity_2pct_precision_pct": round(
-                float(capacities.loc[(capacities.capacity - 0.02).abs().idxmin(), "precision"])
-                * 100,
-                2,
-            ),
-            "largest_rule_drop_pp": round(
-                max(0, float((backtests.precision_discovery - backtests.precision_test).max()))
-                * 100,
-                2,
-            ),
-            "field_missing_rates": {
-                key: round(float(value) * 100, 2) for key, value in s["field_missing_rates"].items()
-            },
-            "time_basis": "TransactionDT 为相对秒数，时区与自然日期未知",
-            "amount_basis": "欺诈交易 TransactionAmt 加总，仅为损失近似",
-        }
-    }
+    report = build_ai_report(s, pareto, capacities, backtests, anomalies)
 
     prompts = [
         "为什么观察期后半段异常日明显增多？核心诱因是什么？",
@@ -2129,6 +2101,13 @@ def render_ai():
             for key, value in report["summary"]["field_missing_rates"].items()
         )
         st.dataframe(pd.DataFrame(report_rows), hide_index=True, width="stretch", height=250)
+        st.caption(
+            "同时附带脱敏聚合明细：帕累托 Top 组合、规则容量与跨期衰减、Kitagawa 拆解、高关联维度及高危异常日（不含 TransactionID）。"
+        )
+        st.json(
+            {k: v for k, v in report.items() if k != "summary"},
+            expanded=False,
+        )
 
 
 if page == "总览":
