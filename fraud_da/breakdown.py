@@ -109,9 +109,9 @@ def mix_rate_decomposition(df: pd.DataFrame, group="ProductCD"):
         n=("isFraud", "size"), days=("rel_day", "nunique"), fraud_rate=("isFraud", "mean")
     )
     block_stats["is_complete"] = block_stats.days.eq(BLOCK_DAYS)
-    blocks = block_stats.loc[block_stats.is_complete].index.tolist()
-    if len(blocks) < 2:
-        blocks = block_stats.index.tolist()
+    complete_blocks = block_stats.loc[block_stats.is_complete].index.tolist()
+    fallback_to_incomplete = len(complete_blocks) < 2
+    used_blocks = block_stats.index.tolist() if fallback_to_incomplete else complete_blocks
     by_product = (
         df.assign(_product=df[group].astype("string").fillna("缺失"))
         .groupby(["block_30d", "_product"]).isFraud.agg(["size", "mean"])
@@ -140,10 +140,12 @@ def mix_rate_decomposition(df: pd.DataFrame, group="ProductCD"):
 
     # The six full blocks define the reference comparison for IEEE-CIS.
     return {
-        **(compare(blocks[0], blocks[-1]) if blocks else {}),
+        **(compare(used_blocks[0], used_blocks[-1]) if used_blocks else {}),
         "method": "symmetric_kitagawa",
         "full_block_days": BLOCK_DAYS,
-        "complete_blocks": [int(block) for block in blocks],
+        "complete_blocks": [int(block) for block in complete_blocks],
+        "used_blocks": [int(block) for block in used_blocks],
+        "fallback_to_incomplete": bool(fallback_to_incomplete),
         "blocks": block_stats.reset_index().to_dict("records"),
-        "trajectory": [compare(first, last) for first, last in pairwise(blocks)],
+        "trajectory": [compare(first, last) for first, last in pairwise(used_blocks)],
     }

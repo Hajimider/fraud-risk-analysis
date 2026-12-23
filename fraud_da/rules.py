@@ -14,6 +14,7 @@ PAIRS = [
 CAPACITIES = (0.02, 0.03, 0.05)
 DISCOVERY_TARGET = 0.10
 MIN_RULE_N = 500
+MIN_LIFT = 2.0
 MISSING = "缺失"
 CANDIDATE_COLUMNS = [
     "dimension", "value", "n_discovery", "precision_discovery",
@@ -65,7 +66,7 @@ def select_rules(df: pd.DataFrame) -> pd.DataFrame:
             n=("isFraud", "size"), frauds=("isFraud", "sum"), amount=("_fraud_amount", "sum")
         )
         precision = aggregates.frauds / aggregates.n
-        aggregates = aggregates[(aggregates.n >= MIN_RULE_N) & (precision >= 2 * overall) & (precision > 0)]
+        aggregates = aggregates[(aggregates.n >= MIN_RULE_N) & (precision >= MIN_LIFT * overall) & (precision > 0)]
         for row in aggregates.itertuples():
             values = row.Index if isinstance(row.Index, tuple) else (row.Index,)
             value = "|".join(MISSING if pd.isna(v) else str(v) for v in values)
@@ -99,6 +100,7 @@ def freeze_queue(df: pd.DataFrame, candidates: pd.DataFrame) -> list[dict]:
     remaining = candidates.to_dict("records")
     masks = _rule_masks(discovery, remaining)
     amount = _amount(discovery)
+    discovery_base_rate = float(discovery.isFraud.mean()) if len(discovery) else 0.0
     uncovered = np.ones(len(discovery), dtype=bool)
     queue = []
     for _ in range(len(remaining)):
@@ -111,19 +113,32 @@ def freeze_queue(df: pd.DataFrame, candidates: pd.DataFrame) -> list[dict]:
                 continue
             matched = mask & uncovered
             n = int(matched.sum())
-            # Require effective marginal support and positive amount on discovery data only.
+            # Enforce support and incremental purity after higher-priority rules are removed.
             if n < MIN_RULE_N:
+                continue
+            marginal_frauds = int(discovery.isFraud.to_numpy()[matched].sum())
+            marginal_precision = _rate(marginal_frauds, n)
+            marginal_lift = (
+                marginal_precision / discovery_base_rate if discovery_base_rate else 0.0
+            )
+            if marginal_lift < MIN_LIFT:
                 continue
             marginal_amount = float(amount[matched].sum())
             if marginal_amount / n > best_score:
-                best = index, matched, n, marginal_amount
+                best = index, matched, n, marginal_frauds, marginal_precision, marginal_lift, marginal_amount
                 best_score = marginal_amount / n
         if best is None:
             break
-        index, matched, n, marginal_amount = best
+        (
+            index, matched, n, marginal_frauds, marginal_precision, marginal_lift, marginal_amount
+        ) = best
         queue.append({
             "priority": len(queue) + 1, **remaining[index],
-            "n_incremental_discovery": n, "fraud_amount_incremental_discovery": marginal_amount,
+            "n_incremental_discovery": n,
+            "frauds_incremental_discovery": marginal_frauds,
+            "precision_incremental_discovery": marginal_precision,
+            "lift_incremental_discovery": marginal_lift,
+            "fraud_amount_incremental_discovery": marginal_amount,
         })
         uncovered &= ~matched
         masks[index] = None
@@ -160,7 +175,8 @@ def evaluate_queue(df: pd.DataFrame, queue: list[dict]):
     hits = rank_daily_hits(test, queue)
     by_rule = pd.DataFrame(queue, columns=[
         "priority", *CANDIDATE_COLUMNS, "n_incremental_discovery",
-        "fraud_amount_incremental_discovery",
+        "frauds_incremental_discovery", "precision_incremental_discovery",
+        "lift_incremental_discovery", "fraud_amount_incremental_discovery",
     ])
     for name, review in [
         ("uncapped", hits),
@@ -184,7 +200,7 @@ def evaluate_queue(df: pd.DataFrame, queue: list[dict]):
         amount = float(_amount(reviewed).sum())
         daily_reviews = reviewed.groupby("rel_day").size().reindex(days.index, fill_value=0)
         rows.append({
-            "capacity": cap, "rules_selected": len(queue), "n_reviewed": n, "n_hit": n,
+            "capacity": cap, "rules_selected": len(queue), "n_reviewed": n, "n_hit": len(hits),
             "capacity_slots": int(np.ceil(days.n * cap).sum()), "review_days": int(daily_reviews.gt(0).sum()),
             "fraud_count": frauds, "precision": _rate(frauds, n), "recall": _rate(frauds, test_fraud),
             "captured_fraud_amount": amount, "amount_coverage": _rate(amount, test_amount),

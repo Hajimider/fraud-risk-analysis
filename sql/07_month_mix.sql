@@ -2,7 +2,7 @@
 WITH grouped AS (
     SELECT
         block_30d,
-        ProductCD,
+        COALESCE(ProductCD, '缺失') AS ProductCD,
         COUNT(*) AS n,
         SUM(isFraud) AS frauds,
         SUM(fraud_amount) AS fraud_amount

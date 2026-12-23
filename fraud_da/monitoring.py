@@ -29,8 +29,22 @@ def daily_monitoring(df: pd.DataFrame):
     )
     past = calendar.shift().rolling(BASELINE_DAYS, min_periods=BASELINE_DAYS).sum()
     daily["rolling_baseline_rate"] = daily.rel_day.map(past.frauds / past.n.where(past.n > 0))
+
+    # Estimate over-dispersion independently for each day from its preceding 30 days.
+    # The shift above prevents the day under evaluation from entering either estimate.
+    rolling_sigma = {}
+    for day in daily.rel_day.astype(int):
+        window = calendar.loc[max(calendar.index.min(), day - BASELINE_DAYS): day - 1]
+        valid = window.loc[window.n.gt(0)]
+        if len(valid) >= 2 and (valid.index.to_series().diff().eq(1).any()):
+            window_rate = float(valid.frauds.sum() / valid.n.sum())
+            estimate = p_prime_sigma(window_rate, valid.frauds / valid.n, valid.n, valid.index)
+            rolling_sigma[day] = max(1.0, float(estimate)) if pd.notna(estimate) else sigma_z
+        else:
+            rolling_sigma[day] = sigma_z
+    daily["rolling_sigma_z"] = daily.rel_day.map(rolling_sigma).fillna(sigma_z).clip(lower=1.0)
     daily["rolling_lower"], daily["rolling_upper"] = p_limits(
-        daily.rolling_baseline_rate, daily.n, sigma_z
+        daily.rolling_baseline_rate, daily.n, daily.rolling_sigma_z
     )
     for name, lower, upper in (
         ("anomaly", "lower", "upper"),

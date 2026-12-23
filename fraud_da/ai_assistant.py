@@ -2,6 +2,7 @@
 
 import json
 import os
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -32,14 +33,15 @@ def load_settings():
         ("AI_*", "AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "AI_TIMEOUT_SECONDS"),
         ("OPENAI_*", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_TIMEOUT_SECONDS"),
     ]
-    api_key = next((os.getenv(group[1]) for group in groups if os.getenv(group[1])), "")
-    base_url = next(
-        (os.getenv(group[2]) for group in groups if os.getenv(group[2])),
-        "https://api.openai.com/v1",
-    )
-    model = next((os.getenv(group[3]) for group in groups if os.getenv(group[3])), "gpt-4o-mini")
-    timeout_value = next((os.getenv(group[4]) for group in groups if os.getenv(group[4])), "30")
-    source = next((group[0] for group in groups if any(os.getenv(key) for key in group[1:])), "AI_*")
+    # Select the namespace that supplies the effective credential first, then model.
+    selected = next((group for group in groups if os.getenv(group[1])), None)
+    if selected is None:
+        selected = next((group for group in groups if os.getenv(group[3])), groups[0])
+    source, key_name, base_name, model_name, timeout_name = selected
+    api_key = os.getenv(key_name, "")
+    base_url = os.getenv(base_name, "https://api.openai.com/v1")
+    model = os.getenv(model_name, "gpt-4o-mini")
+    timeout_value = os.getenv(timeout_name, "30")
     try:
         timeout = max(1, int(timeout_value))
     except ValueError:
@@ -128,10 +130,13 @@ def analyze(question, report):
     )
     try:
         with urlopen(request, timeout=settings["timeout"]) as response:
-            answer = json.loads(response.read())["choices"][0]["message"]["content"]
-        return answer, f"在线模型生成 · {settings['model']}"
-    except (URLError, TimeoutError, ValueError, KeyError, IndexError):
+            content = json.loads(response.read())["choices"][0]["message"].get("content")
+        if not isinstance(content, str) or not content.strip():
+            return fallback, "本地离线摘要（服务返回空内容）"
+        return content, f"在线模型生成 · {settings['model']}"
+    except (HTTPException, URLError, TimeoutError, ValueError, TypeError, KeyError, IndexError):
         return fallback, "本地离线摘要（服务暂不可用）"
+
 
 
 def public_status():

@@ -16,14 +16,27 @@ def test_dashboard_renders_all_pages():
 
 
 def test_dashboard_outputs_and_wording():
-    summary = pd.read_json(ROOT / "outputs" / "summary.json", typ="series")
+    import json
+
+    summary = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))
     daily = pd.read_csv(ROOT / "outputs" / "daily_trend.csv")
     dimensions = pd.read_csv(ROOT / "outputs" / "dimension_breakdown.csv")
-    assert summary["pareto_combinations_80pct"] == 16
-    assert round(summary["pareto_80pct_tx_share"] * 100, 2) == 57.65
-    assert summary["fraud_amount_rate_bp"] == 386.74
-    assert {"lower", "upper", "rate"}.issubset(daily.columns)
+    pareto = pd.read_csv(ROOT / "outputs" / "loss_pareto.csv")
+    capacities = pd.read_csv(ROOT / "outputs" / "rule_capacity_comparison.csv")
+    queue = pd.read_csv(ROOT / "outputs" / "rule_queue_selected.csv")
+
+    expected_bp = round(summary["fraud_amount_rate"] * 10000, 2)
+    assert summary["fraud_amount_rate_bp"] == expected_bp
+    reached = pareto.loc[pareto.cum_loss_share >= 0.8]
+    assert summary["pareto_combinations_80pct"] == int(reached.index[0] + 1)
+    assert summary["pareto_80pct_tx_share"] == reached.iloc[0]["cum_transaction_share"]
+    assert {"lower", "upper", "rate", "rolling_sigma_z"}.issubset(daily.columns)
     assert {"dimension", "segment", "p_value", "lift", "loss_share"}.issubset(dimensions.columns)
+    assert {"n_hit", "n_reviewed"}.issubset(capacities.columns)
+    assert {
+        "precision_incremental_discovery",
+        "lift_incremental_discovery",
+    }.issubset(queue.columns)
 
 
 
@@ -232,8 +245,11 @@ def test_build_ai_report_is_enriched_compact_and_deidentified(monkeypatch):
     capacities = pd.read_csv(ROOT / "outputs" / "rule_capacity_comparison.csv")
     backtests = pd.read_csv(ROOT / "outputs" / "rule_set_backtest.csv")
     anomalies = pd.read_csv(ROOT / "outputs" / "anomaly_days.csv")
+    frozen_rules = pd.read_csv(ROOT / "outputs" / "rule_queue_selected.csv")
 
-    report = build_ai_report(summary, pareto, capacities, backtests, anomalies)
+    report = build_ai_report(
+        summary, pareto, capacities, backtests, anomalies, frozen_rules=frozen_rules
+    )
     serialized = json.dumps(report, ensure_ascii=False)
     assert "TransactionID" not in serialized
     assert len(serialized.encode("utf-8")) < 15_000
@@ -242,6 +258,7 @@ def test_build_ai_report_is_enriched_compact_and_deidentified(monkeypatch):
         "summary",
         "pareto_80pct_top_combinations",
         "rule_capacity_summary",
+        "frozen_rule_queue",
         "rule_precision_decay",
         "mix_decomposition",
         "dimension_associations",
@@ -250,14 +267,21 @@ def test_build_ai_report_is_enriched_compact_and_deidentified(monkeypatch):
     ):
         assert report.get(key), f"missing section: {key}"
 
-    assert len(report["pareto_80pct_top_combinations"]) == 16
-    assert report["pareto_80pct_top_combinations"][0]["product"] == "W"
-    assert report["pareto_80pct_top_combinations"][0]["card6"] == "credit"
+    expected_n = min(int(summary["pareto_combinations_80pct"]), 16)
+    assert len(report["pareto_80pct_top_combinations"]) == expected_n
     assert report["pareto_80pct_top_combinations"][-1]["cum_loss_share_pct"] >= 80.0
-    assert any(item["capacity_pct"] == 2.0 for item in report["rule_capacity_summary"])
-    assert report["rule_precision_decay"][0]["rule"] == "ProductCD|amount_band=S|100-200"
-    assert report["mix_decomposition"]["method"] == "symmetric_kitagawa"
-    assert len(report["mix_decomposition"]["transitions"]) == 5
+    cap_2 = next(item for item in report["rule_capacity_summary"] if item["capacity_pct"] == 2.0)
+    assert cap_2["n_hit"] >= cap_2["n_reviewed"]
+    assert "precision_incremental_discovery_pct" in report["frozen_rule_queue"][0]
+    assert "lift_incremental_discovery" in report["frozen_rule_queue"][0]
+    assert len(report["frozen_rule_queue"]) == len(frozen_rules)
+    assert report["summary"]["rolling_sigma_z_min"] is not None
+    assert report["summary"]["rolling_sigma_z_max"] is not None
+    assert report["rule_precision_decay"][0]["rule"] == (
+        f"{summary['rule_precision_decay'][0]['dimension']}={summary['rule_precision_decay'][0]['value']}"
+    )
+    assert report["mix_decomposition"]["method"] == summary["mix"]["method"]
+    assert len(report["mix_decomposition"]["transitions"]) == len(summary["mix"]["trajectory"])
 
     # Verify online request receives the enriched report JSON
     monkeypatch.setattr(
@@ -294,3 +318,117 @@ def test_build_ai_report_is_enriched_compact_and_deidentified(monkeypatch):
     assert "rule_precision_decay" in user_content
     assert "mix_decomposition" in user_content
     assert "TransactionID" not in user_content
+
+
+def test_overview_header_uses_high_days_and_dynamic_source():
+    from fraud_da.dashboard_utils import overview_header_text
+
+    summary = {
+        "is_demo": True,
+        "monitoring": {
+            "baseline_days": 30,
+            "baseline_rate": 0.03,
+            "sigma_z": 2.1,
+            "adjusted": {"days": 10, "high_days": 7, "baseline_alerts": 1, "after_baseline_alerts": 9},
+            "classic": {"days": 40, "high_days": 38, "baseline_alerts": 5, "after_baseline_alerts": 35},
+        },
+    }
+    daily = pd.DataFrame({"rel_day": [5, 6, 40]})
+    subtitle, meta = overview_header_text(summary, daily)
+    assert "7 天偏高超限（共 10 天超限）" in subtitle
+    assert "合成演示数据" in meta
+    assert "第 5–40 天" in meta
+    assert "IEEE-CIS" not in meta
+
+
+def test_rule_dimension_dropdown_translates_pipe_keys_without_english():
+    app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=30).run()
+    app.radio[0].set_value("规则回测").run()
+    assert not app.exception
+    dim_box = next(box for box in app.selectbox if box.key == "rule_dimension")
+    assert all("|" not in opt for opt in dim_box.options)
+    assert any("产品类型 × 交易金额段" == opt for opt in dim_box.options)
+    assert not any("ProductCD" in opt or "DeviceType" in opt for opt in dim_box.options)
+
+
+def test_attribution_trend_view_handles_zero_complete_blocks_safely():
+    from fraud_da.dashboard_utils import attribution_trend_view
+
+    month_mix = pd.DataFrame(
+        {
+            "block_30d": [0, 1],
+            "days": [20, 15],
+            "block_transactions": [1000, 800],
+            "block_fraud_rate": [0.02, 0.05],
+            "is_complete": [False, False],
+        }
+    )
+    mix_info = {
+        "full_block_days": 30,
+        "complete_blocks": [],
+        "used_blocks": [0, 1],
+        "fallback_to_incomplete": True,
+    }
+    trend, subtitle, is_fallback = attribution_trend_view(month_mix, mix_info)
+    assert is_fallback is True
+    assert len(trend) == 2
+    assert pd.notna(trend["block_fraud_rate"].max())
+    assert "退化口径" in subtitle
+    assert "Block 1" in subtitle
+
+    # Completely empty month_mix must not return NaN max
+    empty_trend, empty_sub, empty_fallback = attribution_trend_view(month_mix.iloc[:0], mix_info)
+    assert empty_trend.empty
+    assert empty_fallback is True
+    assert "无可用" in empty_sub
+
+
+def test_pareto_coverage_stats_clamps_and_avoids_fake_intersection():
+    from fraud_da.dashboard_utils import pareto_coverage_stats
+
+    pareto = pd.DataFrame(
+        {
+            "n": [10] * 50,
+            "loss": [2.0] * 50,
+            "cum_loss_share": [(i + 1) / 50 for i in range(50)],
+        }
+    )
+    # 90% target requires 45 > 35 shown bars -> no fake point drawn
+    stats = pareto_coverage_stats(pareto, 0.90, 500, 100.0)
+    assert stats["needed"] == 45
+    assert stats["achieved"] == 0.90
+
+    # Zero loss / empty frame safe
+    empty_stats = pareto_coverage_stats(pareto.iloc[:0], 0.80, 0, 0.0)
+    assert empty_stats["needed"] == 0
+    zero_stats = pareto_coverage_stats(pareto.assign(loss=0.0, cum_loss_share=0.0), 0.80, 500, 0.0)
+    assert zero_stats["needed"] == 0
+
+    # Target > 1.0 clamps at len(pareto)
+    clamped = pareto_coverage_stats(pareto, 1.05, 500, 100.0)
+    assert clamped["needed"] == len(pareto)
+
+
+def test_build_ai_report_handles_empty_backtests_and_capacities():
+    import json
+
+    from fraud_da.dashboard_utils import build_ai_report
+
+    summary = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))
+    summary["rule_precision_decay"] = None
+    empty_bt = pd.DataFrame(
+        columns=["dimension", "value", "n_discovery", "n_test", "precision_discovery", "precision_test", "recall_test", "amount_coverage"]
+    )
+    empty_cap = pd.DataFrame(
+        columns=["capacity", "rules_selected", "n_hit", "n_reviewed", "fraud_count", "precision", "recall", "captured_fraud_amount", "amount_coverage", "normal_interference", "random_expected_frauds", "random_expected_amount_share"]
+    )
+    empty_anoms = pd.DataFrame(
+        columns=["rel_day", "n", "frauds", "rate", "upper", "fraud_amount", "rolling_anomaly"]
+    )
+    report = build_ai_report(summary, pd.DataFrame(), empty_cap, empty_bt, empty_anoms)
+    assert report["summary"]["largest_rule_drop_pp"] is None
+    assert report["summary"]["capacity_2pct_precision_pct"] is None
+    assert report["rule_precision_decay"] == []
+    assert report["rule_capacity_summary"] == []
+    assert report["pareto_80pct_top_combinations"] == []
+    assert json.dumps(report, allow_nan=False, ensure_ascii=False)

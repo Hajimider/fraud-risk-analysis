@@ -51,11 +51,11 @@
     }
   },
   "timing_seconds": {
-    "load_transform": 30.8611,
-    "sql_and_statistics": 22.2614,
-    "rule_candidates": 2.7323,
-    "freeze_queue": 2.8387,
-    "rule_evaluation": 1.7608,
-    "total": 60.8472
+    "load_transform": 9.2234,
+    "sql_and_statistics": 5.4307,
+    "rule_candidates": 0.7557,
+    "freeze_queue": 0.8893,
+    "rule_evaluation": 0.5433,
+    "total": 16.9517
   }
 }

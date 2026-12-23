@@ -8,8 +8,12 @@ import streamlit as st
 from fraud_da.ai_assistant import analyze, public_status
 from fraud_da.config import OUTPUTS
 from fraud_da.dashboard_utils import (
+    attribution_trend_view,
     build_ai_report,
+    format_rule_dimension,
+    overview_header_text,
     overview_point_layers,
+    pareto_coverage_stats,
     pareto_view,
     rule_dimensions,
     threshold_options,
@@ -525,13 +529,10 @@ def render_overview():
     monitor = s["monitoring"]
     baseline_rate = monitor["baseline_rate"]
     adjusted, classic = monitor["adjusted"], monitor["classic"]
+    rolling_stats = monitor.get("rolling", {})
     baseline_days = monitor["baseline_days"]
-    header(
-        "交易风险总览",
-        f"前 {baseline_days} 天基线 {baseline_rate:.2%}（σz = {monitor['sigma_z']:.2f}）。"
-        f"校正后 {adjusted['days']} 天偏高超限；不校正直接套 3σ 会报 {classic['days']} 天。",
-        meta=f"IEEE-CIS · 第 1–{s['relative_time_days']} 天 · 时区未知",
-    )
+    overview_sub, overview_meta = overview_header_text(s, daily)
+    header("交易风险总览", overview_sub, meta=overview_meta)
     with st.container(horizontal=True, gap="small"):
         metric(
             "样本交易笔数",
@@ -730,58 +731,74 @@ def render_overview():
         if window[0] <= monitor["baseline_last_day"] <= window[1]:
             bars = bars + day_boundary
         chart(alt.vconcat(top_chart, bars, spacing=4).resolve_scale(x="shared"), height="content")
-        st.caption(
-            f"基线期内报警：过离散校正 {adjusted['baseline_alerts']} 天，经典 3σ {classic['baseline_alerts']} 天。"
-            f"竖虚线标示第 {monitor['baseline_last_day']} 天基线截止，高亮柱为超限日。"
-        )
+        if low_col == "rolling_lower":
+            rolling_latest = (
+                float(v["rolling_sigma_z"].dropna().iloc[-1])
+                if "rolling_sigma_z" in v.columns and v["rolling_sigma_z"].notna().any()
+                else None
+            )
+            r_min = monitor.get("rolling_sigma_z_min")
+            r_max = monitor.get("rolling_sigma_z_max")
+            sigma_parts = []
+            if rolling_latest is not None:
+                sigma_parts.append(f"窗口末日 σz = {rolling_latest:.2f}")
+            if r_min is not None and r_max is not None:
+                sigma_parts.append(f"全期范围 {r_min:.2f}–{r_max:.2f}")
+            sigma_note = f"（{'，'.join(sigma_parts)}）" if sigma_parts else ""
+            st.caption(
+                f"前 {baseline_days} 日滑动控制限{sigma_note}："
+                f"有效评估 {monitor.get('rolling_eligible_days', 0)} 天，"
+                f"超限 {rolling_stats.get('days', 0)} 天（其中偏高 {rolling_stats.get('high_days', 0)} 天，"
+                f"基线期 {rolling_stats.get('baseline_alerts', 0)} 天）。"
+                f"竖虚线标示第 {monitor['baseline_last_day']} 天基线截止，高亮柱为超限日。"
+            )
+        else:
+            st.caption(
+                f"基线期内报警：过离散校正 {adjusted['baseline_alerts']} 天，经典 3σ {classic['baseline_alerts']} 天。"
+                f"竖虚线标示第 {monitor['baseline_last_day']} 天基线截止，高亮柱为超限日。"
+            )
 
     left, right = st.columns([2.1, 1.0])
     with left, card("overview_anomalies"):
         panel_title("超限日明细", f"窗口内 {int(v['异常'].sum())} 天超限，按欺诈率从高到低排")
-        shown = (
-            v[v.异常]
-            .sort_values("rate", ascending=False)
-            .rename(
-                columns={
-                    "rel_day": "相对日",
-                    "n": "交易笔数",
-                    "frauds": "欺诈笔数",
-                    "fraud_amount": "欺诈金额近似",
-                    "rate": "欺诈率",
-                    "rolling7": "7日均值",
-                    "lower": "控制限下界",
-                    "upper": "控制限上界",
-                }
-            )
-        )
-        shown = shown[
-            [
-                "相对日",
-                "交易笔数",
-                "欺诈笔数",
-                "欺诈金额近似",
-                "欺诈率",
-                "7日均值",
-                "控制限下界",
-                "控制限上界",
-            ]
-        ].copy()
+        anom_cols = [
+            "相对日",
+            "交易笔数",
+            "欺诈笔数",
+            "欺诈金额近似",
+            "欺诈率",
+            "7日均值",
+            "控制限下界",
+            "控制限上界",
+        ]
+        rename_map = {
+            "rel_day": "相对日",
+            "n": "交易笔数",
+            "frauds": "欺诈笔数",
+            "fraud_amount": "欺诈金额近似",
+            "rate": "欺诈率",
+            "rolling7": "7日均值",
+            "lower": "控制限下界",
+            "upper": "控制限上界",
+        }
+        col_cfg = {
+            k: st.column_config.NumberColumn(format="%.2f%%", width="small")
+            for k in ["欺诈率", "7日均值", "控制限下界", "控制限上界"]
+        } | {
+            "相对日": st.column_config.NumberColumn(format="%d", width="small"),
+            "交易笔数": st.column_config.NumberColumn(format="localized", width="small"),
+            "欺诈笔数": st.column_config.NumberColumn(format="localized", width="small"),
+            "欺诈金额近似": st.column_config.NumberColumn(format="dollar", width=115),
+        }
+        if low_col == "rolling_lower" and "rolling_sigma_z" in v.columns:
+            rename_map["rolling_sigma_z"] = "滚动 σz"
+            anom_cols.append("滚动 σz")
+            col_cfg["滚动 σz"] = st.column_config.NumberColumn(format="%.2f", width="small")
+        shown = v[v.异常].sort_values("rate", ascending=False).rename(columns=rename_map)
+        shown = shown[anom_cols].copy()
         for column in ["欺诈率", "7日均值", "控制限下界", "控制限上界"]:
             shown[column] *= 100
-        table(
-            shown,
-            290,
-            {
-                k: st.column_config.NumberColumn(format="%.2f%%", width="small")
-                for k in ["欺诈率", "7日均值", "控制限下界", "控制限上界"]
-            }
-            | {
-                "相对日": st.column_config.NumberColumn(format="%d", width="small"),
-                "交易笔数": st.column_config.NumberColumn(format="localized", width="small"),
-                "欺诈笔数": st.column_config.NumberColumn(format="localized", width="small"),
-                "欺诈金额近似": st.column_config.NumberColumn(format="dollar", width=115),
-            },
-        )
+        table(shown, 290, col_cfg)
     with right, card("overview_missing"):
         panel_title("原始字段缺失率", "身份和设备列普遍空得多，规则覆盖受限")
         miss = pd.DataFrame(
@@ -1185,13 +1202,10 @@ def render_pareto():
             key="pareto_target_pct",
         )
     target = target_pct / 100
-    needed = int((pareto.cum_loss_share < target).sum() + 1) if not pareto.empty else 0
-    selected = pareto.head(needed)
-    tx = int(selected.n.sum())
-    share = tx / s["total_transactions"]
-    achieved = (
-        float(selected.loss.sum() / s["fraud_amount_approx"]) if s["fraud_amount_approx"] else 0
+    cov = pareto_coverage_stats(
+        pareto, target, s["total_transactions"], float(s["fraud_amount_approx"] or 0.0)
     )
+    needed, tx, share, achieved = cov["needed"], cov["tx"], cov["share"], cov["achieved"]
     with k1:
         metric(
             "目标覆盖组合数", f"{needed:,}", f"实际覆盖 {achieved:.2%}", delta_color="blue", height="stretch"
@@ -1267,29 +1281,37 @@ def render_pareto():
                     )
                 )
             )
-            point = (
-                alt.Chart(show.iloc[[min(needed - 1, len(show) - 1)]])
-                .mark_point(color=C_CORAL, filled=True, size=98, stroke="#FFFFFF", strokeWidth=1.5)
-                .encode(
-                    x=alt.X("rank:O", axis=rank_axis),
-                    y=alt.Y(
-                        "累计近似损失:Q",
-                        axis=alt.Axis(format=".0%", orient="right"),
-                        scale=alt.Scale(domain=[0, 1]),
-                    ),
-                    tooltip=[
-                        alt.Tooltip("组合:N"),
-                        alt.Tooltip("累计近似损失:Q", format=".2%"),
-                    ],
+            cum_layers = [line, rule]
+            if 0 < needed <= len(show):
+                point = (
+                    alt.Chart(show.iloc[[needed - 1]])
+                    .mark_point(color=C_CORAL, filled=True, size=98, stroke="#FFFFFF", strokeWidth=1.5)
+                    .encode(
+                        x=alt.X("rank:O", axis=rank_axis),
+                        y=alt.Y(
+                            "累计近似损失:Q",
+                            axis=alt.Axis(format=".0%", orient="right"),
+                            scale=alt.Scale(domain=[0, 1]),
+                        ),
+                        tooltip=[
+                            alt.Tooltip("组合:N"),
+                            alt.Tooltip("累计近似损失:Q", format=".2%"),
+                        ],
+                    )
                 )
-            )
-            cumulative = alt.layer(line, rule, point).resolve_scale(y="shared")
+                cum_layers.append(point)
+            cumulative = alt.layer(*cum_layers).resolve_scale(y="shared")
             chart(
                 alt.layer(bars, cumulative)
                 .resolve_scale(y="independent")
                 .properties(height=305),
                 height="content",
             )
+            if needed > len(show):
+                st.caption(
+                    f"目标 {target_pct}% 需前 {needed} 个组合（超出当前展示的前 {len(show)} 组），"
+                    "图中不强行标注交点；完整排名见下方明细表。"
+                )
 
         l_col, t_col = st.columns([0.95, 1.15])
         with l_col, card("pareto_lorenz"):
@@ -1358,19 +1380,31 @@ def render_pareto():
 
 def render_attribution():
     m = s["mix"]
-    if not m["complete_blocks"]:
-        header("首尾时间分块变化归因", f"当前样本没有完整 {m['full_block_days']} 天块。")
+    used_blocks = m.get("used_blocks") or m.get("complete_blocks") or []
+    is_fallback = bool(m.get("fallback_to_incomplete", not m.get("complete_blocks")))
+    if not used_blocks or "first_block" not in m:
+        header("首尾时间分块变化归因", f"当前样本不足以进行 {m['full_block_days']} 天分块归因。")
         return
     first, last = (f"Block {m[key]}" for key in ("first_block", "last_block"))
     a = m["first_rate"] * 10000
     b = m["last_rate"] * 10000
     structure = m["structure_effect"] * 10000
     rate = m["rate_effect"] * 10000
+    meta_text = (
+        "对称 Kitagawa 分解 · 退化口径（含不完整块）"
+        if is_fallback
+        else f"对称 Kitagawa 分解 · 完整 {m['full_block_days']} 天块"
+    )
     header(
         "首尾时间分块变化归因",
-        f"{first} 到 {last} 欺诈率净变 {b - a:+.2f} bp（结构压降 {structure:+.2f} bp，组内费率推高 {rate:+.2f} bp）。",
-        meta=f"对称 Kitagawa 分解 · 完整 {m['full_block_days']} 天块",
+        f"{first} 到 {last} 欺诈率净变 {b - a:+.2f} bp（结构效应 {structure:+.2f} bp，组内费率效应 {rate:+.2f} bp）。",
+        meta=meta_text,
     )
+    if is_fallback:
+        st.info(
+            f"当前样本完整 {m['full_block_days']} 天块不足 2 个，已退化为基于可用块 "
+            f"{', '.join(f'Block {blk}' for blk in used_blocks)}（含不完整块）的对比。"
+        )
     cards(
         [
             (f"{first} 期初欺诈率", f"{m['first_rate']:.2%}", "期初完整块", {"delta_color": "blue"}),
@@ -1565,62 +1599,70 @@ def render_attribution():
 
     t_left, t_right = st.columns([1.2, 1.0])
     with t_left, card("attr_trend"):
-        panel_title(f"完整 {m['full_block_days']} 天块连续趋势", "Block 0→1 跳涨，Block 4–5 回落企稳")
-        trajectory = month_mix.loc[month_mix.is_complete.eq(True)].drop_duplicates("block_30d").copy()
-        trajectory["时间块"] = trajectory.block_30d.map(lambda block: f"Block {block}")
-        trajectory["欺诈率标签"] = trajectory.block_fraud_rate.map(lambda x: f"{x:.2%}")
-        y_max = max(float(trajectory.block_fraud_rate.max()) * 1.18, 0.05)
-        holdout_blocks = set(s["periods"]["holdout"]["blocks"])
-        trajectory["阶段"] = trajectory.block_30d.map(
-            lambda blk: "回测期" if blk in holdout_blocks else "发现期"
+        trajectory, trend_sub, trend_fallback = attribution_trend_view(month_mix, m)
+        trend_title = (
+            "可用时间块连续趋势（退化口径）"
+            if trend_fallback
+            else f"完整 {m['full_block_days']} 天块连续趋势"
         )
-        line = (
-            alt.Chart(trajectory)
-            .mark_line(color=C_BLUE, strokeWidth=2.2)
-            .encode(
-                x=alt.X(
-                    "时间块:N",
-                    sort=trajectory["时间块"].tolist(),
-                    title=None,
-                    axis=alt.Axis(labelAngle=0, grid=False),
-                ),
-                y=alt.Y(
-                    "block_fraud_rate:Q",
-                    title="块内欺诈率",
-                    axis=alt.Axis(format=".1%"),
-                    scale=alt.Scale(domain=[0, y_max]),
-                ),
+        panel_title(trend_title, trend_sub)
+        if trajectory.empty:
+            no_data("时间块趋势")
+        else:
+            trajectory["时间块"] = trajectory.block_30d.map(lambda block: f"Block {block}")
+            trajectory["欺诈率标签"] = trajectory.block_fraud_rate.map(lambda x: f"{x:.2%}")
+            y_max = max(float(trajectory.block_fraud_rate.max()) * 1.18, 0.05)
+            holdout_blocks = set(s["periods"]["holdout"]["blocks"])
+            trajectory["阶段"] = trajectory.block_30d.map(
+                lambda blk: "回测期" if blk in holdout_blocks else "发现期"
             )
-        )
-        pts = (
-            alt.Chart(trajectory)
-            .mark_point(filled=True, size=68, stroke="#FFFFFF", strokeWidth=1.3)
-            .encode(
-                x=alt.X("时间块:N", sort=trajectory["时间块"].tolist()),
-                y="block_fraud_rate:Q",
-                color=alt.Color(
-                    "阶段:N",
-                    scale=alt.Scale(domain=["发现期", "回测期"], range=[C_BLUE, C_TEAL]),
-                    legend=alt.Legend(orient="top", direction="horizontal", title=None),
-                ),
-                tooltip=[
-                    alt.Tooltip("时间块:N"),
-                    alt.Tooltip("阶段:N"),
-                    alt.Tooltip("block_transactions:Q", title="交易笔数", format=","),
-                    alt.Tooltip("block_fraud_rate:Q", title="欺诈率", format=".2%"),
-                ],
+            line = (
+                alt.Chart(trajectory)
+                .mark_line(color=C_BLUE, strokeWidth=2.2)
+                .encode(
+                    x=alt.X(
+                        "时间块:N",
+                        sort=trajectory["时间块"].tolist(),
+                        title=None,
+                        axis=alt.Axis(labelAngle=0, grid=False),
+                    ),
+                    y=alt.Y(
+                        "block_fraud_rate:Q",
+                        title="块内欺诈率",
+                        axis=alt.Axis(format=".1%"),
+                        scale=alt.Scale(domain=[0, y_max]),
+                    ),
+                )
             )
-        )
-        lbl = (
-            alt.Chart(trajectory)
-            .mark_text(dy=-11, fontSize=10.5, color="#334155")
-            .encode(
-                x=alt.X("时间块:N", sort=trajectory["时间块"].tolist()),
-                y="block_fraud_rate:Q",
-                text="欺诈率标签:N",
+            pts = (
+                alt.Chart(trajectory)
+                .mark_point(filled=True, size=68, stroke="#FFFFFF", strokeWidth=1.3)
+                .encode(
+                    x=alt.X("时间块:N", sort=trajectory["时间块"].tolist()),
+                    y="block_fraud_rate:Q",
+                    color=alt.Color(
+                        "阶段:N",
+                        scale=alt.Scale(domain=["发现期", "回测期"], range=[C_BLUE, C_TEAL]),
+                        legend=alt.Legend(orient="top", direction="horizontal", title=None),
+                    ),
+                    tooltip=[
+                        alt.Tooltip("时间块:N"),
+                        alt.Tooltip("阶段:N"),
+                        alt.Tooltip("block_transactions:Q", title="交易笔数", format=","),
+                        alt.Tooltip("block_fraud_rate:Q", title="欺诈率", format=".2%"),
+                    ],
+                )
             )
-        )
-        chart((line + pts + lbl).properties(height=230), height="content")
+            lbl = (
+                alt.Chart(trajectory)
+                .mark_text(dy=-11, fontSize=10.5, color="#334155")
+                .encode(
+                    x=alt.X("时间块:N", sort=trajectory["时间块"].tolist()),
+                    y="block_fraud_rate:Q",
+                    text="欺诈率标签:N",
+                )
+            )
+            chart((line + pts + lbl).properties(height=230), height="content")
 
     with t_right, card("attr_effects"):
         panel_title("相邻时间块效应分解", "逐块对称 Kitagawa 变化（bp）")
@@ -1663,6 +1705,9 @@ def render_backtest():
         f"{period_label('holdout')}（{s['periods']['holdout']['days']} 天）按天截断回测。",
         meta=f"冻结 {len(frozen_rules)} 条 · 候选 {len(backtests)} 条",
     )
+    if capacities.empty:
+        no_data("规则回测容量结果")
+        return
     capacity_choices = [f"{value:.0%}" for value in capacities.capacity]
     with card("bt_toolbar"):
         c1, c2 = st.columns([0.85, 1.35], vertical_alignment="center")
@@ -1697,10 +1742,14 @@ def render_backtest():
                 },
             ),
             (
-                "回测复核笔数",
-                f"{int(r.n_reviewed):,}",
-                f"每日名额合计 {int(r.capacity_slots):,}",
-                {"delta_color": "blue"},
+                "回测复核 / 总命中",
+                f"{int(r.n_reviewed):,}"
+                + (f" / {int(r.n_hit):,}" if "n_hit" in r.index else ""),
+                f"每日名额上限 {int(r.capacity_slots):,}",
+                {
+                    "delta_color": "blue",
+                    "help": "n_reviewed 为按每日容量截断后的实际复核笔数；n_hit 为截断前规则总命中笔数。",
+                },
             ),
             (
                 "回测精确率",
@@ -1791,114 +1840,135 @@ def render_backtest():
         chart((bar + labels).properties(height=255), height="content")
 
     with right, card("bt_scatter"):
-        v = backtests.copy()
-        v["变化"] = v.precision_test - v.precision_discovery
-        v["规则"] = [
-            " × ".join(DIMS.get(part, part) for part in dimension.split("|"))
-            + " · "
-            + " × ".join(
-                display_value(key, val)
-                for key, val in zip(dimension.split("|"), str(value).split("|"), strict=False)
+        if backtests.empty:
+            panel_title("发现期与回测期精确率稳定性", "当前发现期没有满足筛选阈值的候选规则")
+            no_data("候选规则")
+        else:
+            v = backtests.copy()
+            v["变化"] = v.precision_test - v.precision_discovery
+            v["规则"] = [
+                format_rule_dimension(dimension, DIMS)
+                + " · "
+                + " × ".join(
+                    display_value(key, val)
+                    for key, val in zip(dimension.split("|"), str(value).split("|"), strict=False)
+                )
+                for dimension, value in zip(v.dimension, v.value, strict=True)
+            ]
+            stable = int((v.precision_test >= v.precision_discovery).sum())
+            largest_drop = float((v.precision_test - v.precision_discovery).min() * 100)
+            sub = (
+                f"{len(v)} 条规则：{stable} 条持平或上升，{len(v) - stable} 条掉点"
+                + (f"（最大降 {-largest_drop:.2f} pp）" if largest_drop < 0 else "")
+                + "；气泡越大回测笔数越多"
             )
-            for dimension, value in zip(v.dimension, v.value, strict=True)
-        ]
-        stable = int((v.precision_test >= v.precision_discovery).sum())
-        largest_drop = float((v.precision_test - v.precision_discovery).min() * 100)
-        sub = (
-            f"{len(v)} 条规则：{stable} 条持平或上升，{len(v) - stable} 条掉点"
-            + (f"（最大降 {-largest_drop:.2f} pp）" if largest_drop < 0 else "")
-            + "；气泡越大回测笔数越多"
-        )
-        panel_title("发现期与回测期精确率稳定性", sub)
-        scatter = (
-            alt.Chart(v)
-            .mark_circle(opacity=0.86, stroke="#FFFFFF", strokeWidth=0.8)
-            .encode(
-                x=alt.X(
-                    "precision_discovery:Q",
-                    title="发现期精确率",
-                    axis=alt.Axis(format=".0%"),
-                ),
-                y=alt.Y(
-                    "precision_test:Q",
-                    title="回测期精确率",
-                    axis=alt.Axis(format=".0%"),
-                ),
-                size=alt.Size(
-                    "n_test:Q",
-                    scale=alt.Scale(range=[30, 520]),
-                    legend=None,
-                ),
-                color=alt.Color(
-                    "变化:Q",
-                    title="变化",
-                    scale=alt.Scale(
-                        domainMid=0,
-                        range=[C_CORAL, "#DBEAFE", C_TEAL],
+            panel_title("发现期与回测期精确率稳定性", sub)
+            scatter = (
+                alt.Chart(v)
+                .mark_circle(opacity=0.86, stroke="#FFFFFF", strokeWidth=0.8)
+                .encode(
+                    x=alt.X(
+                        "precision_discovery:Q",
+                        title="发现期精确率",
+                        axis=alt.Axis(format=".0%"),
                     ),
-                    legend=alt.Legend(format="+.0%"),
-                ),
-                tooltip=[
-                    alt.Tooltip("规则:N"),
-                    alt.Tooltip("precision_discovery:Q", title="发现期", format=".2%"),
-                    alt.Tooltip("precision_test:Q", title="回测期", format=".2%"),
-                    alt.Tooltip("变化:Q", format="+.2%"),
-                    alt.Tooltip("n_test:Q", title="回测笔数", format=","),
-                ],
+                    y=alt.Y(
+                        "precision_test:Q",
+                        title="回测期精确率",
+                        axis=alt.Axis(format=".0%"),
+                    ),
+                    size=alt.Size(
+                        "n_test:Q",
+                        scale=alt.Scale(range=[30, 520]),
+                        legend=None,
+                    ),
+                    color=alt.Color(
+                        "变化:Q",
+                        title="变化",
+                        scale=alt.Scale(
+                            domainMid=0,
+                            range=[C_CORAL, "#DBEAFE", C_TEAL],
+                        ),
+                        legend=alt.Legend(format="+.0%"),
+                    ),
+                    tooltip=[
+                        alt.Tooltip("规则:N"),
+                        alt.Tooltip("precision_discovery:Q", title="发现期", format=".2%"),
+                        alt.Tooltip("precision_test:Q", title="回测期", format=".2%"),
+                        alt.Tooltip("变化:Q", format="+.2%"),
+                        alt.Tooltip("n_test:Q", title="回测笔数", format=","),
+                    ],
+                )
             )
-        )
-        extent = max(0.01, float(v.precision_discovery.max()), float(v.precision_test.max())) * 1.08
-        ref = (
-            alt.Chart(pd.DataFrame({"x": [0, extent], "y": [0, extent]}))
-            .mark_line(color=C_LINE_SOFT, strokeDash=[4, 4], strokeWidth=1.2)
-            .encode(x="x:Q", y="y:Q")
-        )
-        chart((scatter + ref).properties(height=255), height="content")
+            extent = max(0.01, float(v.precision_discovery.max()), float(v.precision_test.max())) * 1.08
+            ref = (
+                alt.Chart(pd.DataFrame({"x": [0, extent], "y": [0, extent]}))
+                .mark_line(color=C_LINE_SOFT, strokeDash=[4, 4], strokeWidth=1.2)
+                .encode(x="x:Q", y="y:Q")
+            )
+            chart((scatter + ref).properties(height=255), height="content")
 
     with card("bt_frozen"):
-        panel_title(f"冻结复核队列（{len(frozen_rules)} 条）", f"当前展示容量 {cap} 下的回测贡献明细")
-        suffix = f"{int(cap.strip('%'))}pct"
-        labels = {
-            "priority": "优先级",
-            "dimension": "规则维度",
-            "value": "条件值",
-            "n_discovery": "发现期命中",
-            "n_incremental_discovery": "新增发现笔数",
-            "fraud_amount_incremental_discovery": "新增发现欺诈金额",
-            f"n_test_{suffix}": "回测复核笔数",
-            f"precision_test_{suffix}": "回测精确率",
-            f"recall_contribution_{suffix}": "召回贡献",
-            f"amount_coverage_{suffix}": "金额覆盖贡献",
-        }
-        show = frozen_rules[list(labels)].rename(columns=labels).copy()
-        show["条件值"] = [
-            " × ".join(
-                display_value(key, val)
-                for key, val in zip(dimension.split("|"), str(value).split("|"), strict=False)
+        panel_title(f"冻结复核队列（{len(frozen_rules)} 条）", f"当前展示容量 {cap} 下的增量发现与回测贡献明细")
+        if frozen_rules.empty:
+            no_data("冻结规则")
+        else:
+            suffix = f"{int(cap.strip('%'))}pct"
+            labels = {
+                "priority": "优先级",
+                "dimension": "规则维度",
+                "value": "条件值",
+                "n_discovery": "发现全量命中",
+                "precision_discovery": "全量精确率",
+                "n_incremental_discovery": "增量发现笔数",
+            }
+            if "precision_incremental_discovery" in frozen_rules.columns:
+                labels["precision_incremental_discovery"] = "增量精确率"
+            if "lift_incremental_discovery" in frozen_rules.columns:
+                labels["lift_incremental_discovery"] = "增量 Lift"
+            labels.update(
+                {
+                    "fraud_amount_incremental_discovery": "增量欺诈金额",
+                    f"n_test_{suffix}": "回测复核笔数",
+                    f"precision_test_{suffix}": "回测精确率",
+                    f"recall_contribution_{suffix}": "召回贡献",
+                    f"amount_coverage_{suffix}": "金额覆盖贡献",
+                }
             )
-            for dimension, value in zip(frozen_rules.dimension, frozen_rules.value, strict=True)
-        ]
-        show["规则维度"] = show["规则维度"].map(
-            lambda value: " × ".join(DIMS.get(part, part) for part in value.split("|"))
-        )
-        for column in ("回测精确率", "召回贡献", "金额覆盖贡献"):
-            show[column] *= 100
-        table(
-            show,
-            min(350, 44 + 35 * len(show)),
-            {
-                "优先级": st.column_config.NumberColumn(format="%d", width=65),
-                "规则维度": st.column_config.TextColumn(width=165),
-                "条件值": st.column_config.TextColumn(width=145),
-                "发现期命中": st.column_config.NumberColumn(format="localized", width=92),
-                "新增发现笔数": st.column_config.NumberColumn(format="localized", width=102),
-                "新增发现欺诈金额": st.column_config.NumberColumn(format="dollar", width=132),
-                "回测复核笔数": st.column_config.NumberColumn(format="localized", width=102),
-                "回测精确率": st.column_config.NumberColumn(format="%.2f%%", width=88),
+            show = frozen_rules[list(labels)].rename(columns=labels).copy()
+            show["条件值"] = [
+                " × ".join(
+                    display_value(key, val)
+                    for key, val in zip(dimension.split("|"), str(value).split("|"), strict=False)
+                )
+                for dimension, value in zip(frozen_rules.dimension, frozen_rules.value, strict=True)
+            ]
+            show["规则维度"] = show["规则维度"].map(
+                lambda value: format_rule_dimension(value, DIMS)
+            )
+            pct_cols = ["全量精确率", "回测精确率", "召回贡献", "金额覆盖贡献"]
+            if "增量精确率" in show.columns:
+                pct_cols.append("增量精确率")
+            for column in pct_cols:
+                show[column] *= 100
+            frozen_cfg = {
+                "优先级": st.column_config.NumberColumn(format="%d", width=60),
+                "规则维度": st.column_config.TextColumn(width=155),
+                "条件值": st.column_config.TextColumn(width=135),
+                "发现全量命中": st.column_config.NumberColumn(format="localized", width=96),
+                "全量精确率": st.column_config.NumberColumn(format="%.2f%%", width=86),
+                "增量发现笔数": st.column_config.NumberColumn(format="localized", width=96),
+                "增量欺诈金额": st.column_config.NumberColumn(format="dollar", width=118),
+                "回测复核笔数": st.column_config.NumberColumn(format="localized", width=96),
+                "回测精确率": st.column_config.NumberColumn(format="%.2f%%", width=86),
                 "召回贡献": st.column_config.NumberColumn(format="%.2f%%", width=80),
-                "金额覆盖贡献": st.column_config.NumberColumn(format="%.2f%%", width=102),
-            },
-        )
+                "金额覆盖贡献": st.column_config.NumberColumn(format="%.2f%%", width=96),
+            }
+            if "增量精确率" in show.columns:
+                frozen_cfg["增量精确率"] = st.column_config.NumberColumn(format="%.2f%%", width=86)
+            if "增量 Lift" in show.columns:
+                frozen_cfg["增量 Lift"] = st.column_config.NumberColumn(format="%.2f×", width=82)
+            table(show, min(395, 44 + 35 * len(show)), frozen_cfg)
 
     with card("bt_roi"):
         panel_title("净收益试算与策略导出", "试算 = 命中欺诈金额 × 假设挽回率 − 复核笔数 × 单笔成本")
@@ -1932,10 +2002,11 @@ def render_backtest():
         with ch_left:
             panel_title("候选单规则明细", "筛选单规则，对比发现期和回测期的精确率掉点")
         chinese_dims = rule_dimensions(backtests, tuple(DIMS.items()))
+        dim_labels = {item: format_rule_dimension(item, DIMS) for item in chinese_dims}
         with ch_mid:
             chosen = st.selectbox(
                 "按规则维度筛选",
-                ["全部维度", *[DIMS.get(item, item) for item in chinese_dims]],
+                ["全部维度", *[dim_labels[item] for item in chinese_dims]],
                 key="rule_dimension",
                 label_visibility="collapsed",
             )
@@ -1947,7 +2018,7 @@ def render_backtest():
                 label_visibility="collapsed",
             )
         selected_dimension = next(
-            (item for item in chinese_dims if DIMS.get(item, item) == chosen), None
+            (item for item in chinese_dims if dim_labels[item] == chosen), None
         )
         v = (
             backtests
@@ -1978,7 +2049,7 @@ def render_backtest():
             }
         )
         out["规则维度"] = out["规则维度"].map(
-            lambda value: " × ".join(DIMS.get(part, part) for part in value.split("|"))
+            lambda value: format_rule_dimension(value, DIMS)
         )
         out["规则条件"] = [
             " × ".join(
@@ -2044,7 +2115,9 @@ def render_ai():
         f'</div>'
     )
 
-    report = build_ai_report(s, pareto, capacities, backtests, anomalies)
+    report = build_ai_report(
+        s, pareto, capacities, backtests, anomalies, frozen_rules=frozen_rules
+    )
 
     prompts = [
         "为什么观察期后半段异常日明显增多？核心诱因是什么？",
@@ -2102,7 +2175,7 @@ def render_ai():
         )
         st.dataframe(pd.DataFrame(report_rows), hide_index=True, width="stretch", height=250)
         st.caption(
-            "同时附带脱敏聚合明细：帕累托 Top 组合、规则容量与跨期衰减、Kitagawa 拆解、高关联维度及高危异常日（不含 TransactionID）。"
+            "同时附带脱敏聚合明细：帕累托 Top 组合、冻结规则队列（含边际增量口径）、规则容量（n_hit / n_reviewed）与跨期衰减、Kitagawa 拆解、高关联维度及高危异常日（不含 TransactionID）。"
         )
         st.json(
             {k: v for k, v in report.items() if k != "summary"},

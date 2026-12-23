@@ -73,7 +73,17 @@ def align_daily(sql, model):
         or not daily.frauds.eq(daily.frauds_check).all()
     ):
         raise ValueError("SQLite 与 Python 的相对日、交易笔数或欺诈笔数不一致")
-    return daily.drop(columns=["_merge", "n_check", "frauds_check"]).sort_values("rel_day")
+    columns = [
+        "rel_day", "n", "frauds", "rate", "fraud_amount", "rolling7",
+        "in_baseline", "baseline_rate", "sigma_z", "rolling_sigma_z",
+        "lower", "upper", "classic_lower", "classic_upper",
+        "rolling_baseline_rate", "rolling_lower", "rolling_upper",
+        "anomaly", "classic_anomaly", "rolling_anomaly",
+    ]
+    cleaned = daily.drop(columns=["_merge", "n_check", "frauds_check"])
+    ordered = [column for column in columns if column in cleaned.columns]
+    ordered.extend(column for column in cleaned.columns if column not in ordered)
+    return cleaned.loc[:, ordered].sort_values("rel_day")
 
 
 def monitoring_summary(daily):
@@ -81,6 +91,8 @@ def monitoring_summary(daily):
         "baseline_days": BASELINE_DAYS, "baseline_last_day": int(daily.loc[daily.in_baseline, "rel_day"].max()),
         "baseline_rate": float(daily.baseline_rate.iloc[0]), "sigma_z": float(daily.sigma_z.iloc[0]),
         "rolling_eligible_days": int(daily.rolling_baseline_rate.notna().sum()),
+        "rolling_sigma_z_min": float(daily.rolling_sigma_z.min()),
+        "rolling_sigma_z_max": float(daily.rolling_sigma_z.max()),
     }
     for method, flag, upper in (
         ("adjusted", "anomaly", "upper"), ("classic", "classic_anomaly", "classic_upper"),
@@ -146,7 +158,7 @@ def run_analysis(data_dir: Path, output: Path, *, demo: bool = False) -> None:
     daily_model, anomalies = daily_monitoring(df)
     daily = align_daily(sql["02_daily_trend"], daily_model)
     save(daily, "daily_trend.csv", output)
-    save(anomalies, "anomaly_days.csv", output)
+    save(daily.loc[daily.anomaly].copy(), "anomaly_days.csv", output)
     monitoring = monitoring_summary(daily)
 
     parts = []

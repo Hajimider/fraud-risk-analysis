@@ -7,3 +7,8 @@ streamlit>=1.58,<2
 python-dotenv
 pytest
 ruff
+
+# Notebook execution
+matplotlib
+jupyter
+nbconvert
