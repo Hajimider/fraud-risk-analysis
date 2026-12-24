@@ -1,0 +1,144 @@
+-- =============================================================================
+-- measures.dax
+-- IEEE-CIS 交易风险监控与规则回测 —— 核心业务与策略 DAX 度量值（10 个）
+-- 依赖表名与列名 100% 对齐 outputs/*.csv 真实表头及 power_query_m.pq
+-- =============================================================================
+
+-- 1. 大盘总交易笔数（全量 590,540 笔，可随相对日筛选联动）
+Total Transactions =
+SUM ( daily_trend[n] )
+
+-- 2. 大盘笔数欺诈率（百分比格式 0.00%，全量 3.50%）
+Overall Fraud Rate =
+DIVIDE ( SUM ( daily_trend[frauds] ), SUM ( daily_trend[n] ), 0 )
+
+-- 3. 大盘笔数欺诈率（基点 bp 格式 0.00，全量 349.90 bp）
+Overall Fraud Rate (bp) =
+[Overall Fraud Rate] * 10000
+
+-- 4. 近似欺诈金额敞口（全量 $3,083,844.86；未扣追回与分摊）
+Total Fraud Amount Approx =
+SUM ( daily_trend[fraud_amount] )
+
+-- 5. Laney 过离散校正 p'-控制图超限天数（全量 25 天，σz = 2.51）
+Laney Anomaly Days =
+COALESCE (
+    CALCULATE ( COUNTROWS ( anomaly_days ), anomaly_days[anomaly] = TRUE () ),
+    0
+)
+
+-- 6. 对称 Kitagawa 结构效应（bp）—— 基于完整 30 天块（默认 Block 0 -> Block 5: -50.59 bp）
+Kitagawa Structure Effect (bp) =
+VAR FirstBlock =
+    CALCULATE ( MIN ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+VAR LastBlock =
+    CALCULATE ( MAX ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+VAR FirstTotal =
+    CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = FirstBlock )
+VAR LastTotal =
+    CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = LastBlock )
+RETURN
+    IF (
+        ISBLANK ( FirstBlock ) || ISBLANK ( LastBlock ) || FirstBlock = LastBlock,
+        BLANK (),
+        SUMX (
+            VALUES ( month_mix[ProductCD] ),
+            VAR n0 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = FirstBlock )
+            VAR f0 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = FirstBlock )
+            VAR n1 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = LastBlock )
+            VAR f1 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = LastBlock )
+            VAR w0 = DIVIDE ( n0, FirstTotal, 0 )
+            VAR w1 = DIVIDE ( n1, LastTotal, 0 )
+            VAR r0 = DIVIDE ( f0, n0, 0 )
+            VAR r1 = DIVIDE ( f1, n1, 0 )
+            RETURN ( w1 - w0 ) * ( r0 + r1 ) / 2 * 10000
+        )
+    )
+
+-- 7. 对称 Kitagawa 组内费率效应（bp）—— 基于完整 30 天块（默认 Block 0 -> Block 5: +139.29 bp）
+Kitagawa Rate Effect (bp) =
+VAR FirstBlock =
+    CALCULATE ( MIN ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+VAR LastBlock =
+    CALCULATE ( MAX ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+VAR FirstTotal =
+    CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = FirstBlock )
+VAR LastTotal =
+    CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = LastBlock )
+RETURN
+    IF (
+        ISBLANK ( FirstBlock ) || ISBLANK ( LastBlock ) || FirstBlock = LastBlock,
+        BLANK (),
+        SUMX (
+            VALUES ( month_mix[ProductCD] ),
+            VAR n0 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = FirstBlock )
+            VAR f0 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = FirstBlock )
+            VAR n1 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = LastBlock )
+            VAR f1 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = LastBlock )
+            VAR w0 = DIVIDE ( n0, FirstTotal, 0 )
+            VAR w1 = DIVIDE ( n1, LastTotal, 0 )
+            VAR r0 = DIVIDE ( f0, n0, 0 )
+            VAR r1 = DIVIDE ( f1, n1, 0 )
+            RETURN ( r1 - r0 ) * ( w0 + w1 ) / 2 * 10000
+        )
+    )
+
+-- 8. 帕累托前 16 个高损组合累计损失占比（默认 81.28%，覆盖 57.65% 交易）
+Pareto Top16 Loss Share =
+VAR TotalLoss =
+    CALCULATE ( SUM ( loss_pareto[loss] ), ALL ( loss_pareto ) )
+VAR Top16Loss =
+    SUMX ( TOPN ( 16, ALL ( loss_pareto ), loss_pareto[loss], DESC ), loss_pareto[loss] )
+RETURN
+    DIVIDE ( Top16Loss, TotalLoss, 0 )
+
+-- 9. 选定日人工审核容量（2%/3%/5%）下的离线回测精确率
+--    使用 SELECTEDVALUE 默认取 2%（0.02）档位，防止未选容量时将多档样本重复求和
+Review Precision (By Cap) =
+VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+RETURN
+    CALCULATE (
+        DIVIDE (
+            SUM ( rule_capacity_comparison[fraud_count] ),
+            SUM ( rule_capacity_comparison[n_reviewed] ),
+            0
+        ),
+        ALL ( rule_capacity_comparison ),
+        rule_capacity_comparison[capacity] = SelCap
+    )
+
+-- 10. 选定日人工审核容量（2%/3%/5%）下的欺诈召回率 / 近似拦截金额 / 相对随机倍数
+Review Recall (By Cap) =
+VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+RETURN
+    CALCULATE (
+        DIVIDE (
+            SUM ( rule_capacity_comparison[fraud_count] ),
+            MAX ( rule_capacity_comparison[test_fraud_transactions] ),
+            0
+        ),
+        ALL ( rule_capacity_comparison ),
+        rule_capacity_comparison[capacity] = SelCap
+    )
+
+Captured Fraud Amount (By Cap) =
+VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+RETURN
+    CALCULATE (
+        SUM ( rule_capacity_comparison[captured_fraud_amount] ),
+        ALL ( rule_capacity_comparison ),
+        rule_capacity_comparison[capacity] = SelCap
+    )
+
+Lift vs Random Baseline (By Cap) =
+VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+RETURN
+    CALCULATE (
+        DIVIDE (
+            SUM ( rule_capacity_comparison[fraud_count] ),
+            SUM ( rule_capacity_comparison[random_expected_frauds] ),
+            0
+        ),
+        ALL ( rule_capacity_comparison ),
+        rule_capacity_comparison[capacity] = SelCap
+    )

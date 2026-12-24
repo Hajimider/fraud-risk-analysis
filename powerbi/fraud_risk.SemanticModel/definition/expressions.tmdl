@@ -1,0 +1,5 @@
+expression OutputsFolder = "C:\path\to\fraud-risk-analysis\outputs" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 963ea69f-5738-478d-8f14-d9e4b8930d78
+
+	annotation PBI_ResultType = Text
+

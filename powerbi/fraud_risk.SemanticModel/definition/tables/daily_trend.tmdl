@@ -1,0 +1,113 @@
+table daily_trend
+	lineageTag: 79e8610e-cdd6-417f-9e84-7000171800b7
+
+	column rel_day
+		dataType: int64
+		lineageTag: 57fce25e-4d5e-4c0f-96d0-ee628edbceda
+		sourceColumn: rel_day
+
+	column n
+		dataType: int64
+		lineageTag: 2b4a1303-658e-47f4-a005-0aaa83e1cdda
+		sourceColumn: n
+
+	column frauds
+		dataType: int64
+		lineageTag: 36a88b31-098b-425d-840d-f16036ffaa5c
+		sourceColumn: frauds
+
+	column rate
+		dataType: double
+		lineageTag: 7633eb38-1293-463d-b3c9-fb5cb7e33714
+		sourceColumn: rate
+
+	column fraud_amount
+		dataType: double
+		lineageTag: ba9fb17f-a465-437e-855b-7da882f47987
+		sourceColumn: fraud_amount
+
+	column rolling7
+		dataType: double
+		lineageTag: 8bab9088-8fbf-4313-ad8f-6aa7b87e6872
+		sourceColumn: rolling7
+
+	column in_baseline
+		dataType: boolean
+		lineageTag: 42abd013-dd5a-474e-8f73-9837561a8718
+		sourceColumn: in_baseline
+
+	column baseline_rate
+		dataType: double
+		lineageTag: 2a0d1f74-aa1d-4207-9435-49fa30f06d08
+		sourceColumn: baseline_rate
+
+	column sigma_z
+		dataType: double
+		lineageTag: 20d48eff-8298-487b-a2ce-8eed78de39f2
+		sourceColumn: sigma_z
+
+	column rolling_sigma_z
+		dataType: double
+		lineageTag: 1ce74a1a-8c58-4c87-82fe-938a19409a1a
+		sourceColumn: rolling_sigma_z
+
+	column lower
+		dataType: double
+		lineageTag: fb27b95b-2066-4bff-b059-a6fb06b85154
+		sourceColumn: lower
+
+	column upper
+		dataType: double
+		lineageTag: 99b86e33-79ea-4768-995e-7c8b4ee37367
+		sourceColumn: upper
+
+	column classic_lower
+		dataType: double
+		lineageTag: a2fed1e1-a352-4f99-afd0-7daed9a89ae2
+		sourceColumn: classic_lower
+
+	column classic_upper
+		dataType: double
+		lineageTag: 1bb1fd45-0cb8-4740-ba3a-f5713a571f16
+		sourceColumn: classic_upper
+
+	column rolling_baseline_rate
+		dataType: double
+		lineageTag: 6fc9c4f7-4e92-460a-8e20-b141a92dcbf4
+		sourceColumn: rolling_baseline_rate
+
+	column rolling_lower
+		dataType: double
+		lineageTag: 357a9ad1-74ca-44b6-a278-964feeed9224
+		sourceColumn: rolling_lower
+
+	column rolling_upper
+		dataType: double
+		lineageTag: 932b68ca-e91b-48c7-af96-604adfe088ce
+		sourceColumn: rolling_upper
+
+	column anomaly
+		dataType: boolean
+		lineageTag: 8e7bbd84-ccb4-43c3-a42f-2251d429292e
+		sourceColumn: anomaly
+
+	column classic_anomaly
+		dataType: boolean
+		lineageTag: 1cd5c8f9-e818-4c2a-b4fd-9159ee8a1ad0
+		sourceColumn: classic_anomaly
+
+	column rolling_anomaly
+		dataType: boolean
+		lineageTag: c8fed742-aa3f-485a-a994-a896c0e9d17b
+		sourceColumn: rolling_anomaly
+
+	partition daily_trend = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\daily_trend.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"rel_day", Int64.Type}, {"n", Int64.Type}, {"frauds", Int64.Type}, {"rate", type number}, {"fraud_amount", type number}, {"rolling7", type number}, {"in_baseline", type logical}, {"baseline_rate", type number}, {"sigma_z", type number}, {"rolling_sigma_z", type number}, {"lower", type number}, {"upper", type number}, {"classic_lower", type number}, {"classic_upper", type number}, {"rolling_baseline_rate", type number}, {"rolling_lower", type number}, {"rolling_upper", type number}, {"anomaly", type logical}, {"classic_anomaly", type logical}, {"rolling_anomaly", type logical}}, "en-US")
+				in
+				    Typed
+

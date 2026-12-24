@@ -1,5 +1,6 @@
 import json
 from html import escape
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
@@ -518,6 +519,9 @@ with st.sidebar:
         <div class="sidebar-note">
           规则只在发现期筛选，回测期只做时间外检验。<br>
           时间是相对秒数（时区未知）；金额用欺诈交易金额汇总近似敞口，分组结果供排查参考，不单独下因果结论。
+        </div>
+        <div class="sidebar-note" style="margin-top: 8px; padding-top: 8px; font-size: 11px;">
+          <b>工程化扩展</b>：Hive SQL 9/9 实跑 · Power BI 10 表/10 DAX · Linux 批处理
         </div>
         """
     )
@@ -2091,6 +2095,57 @@ def render_backtest():
         st.caption(
             "随机基线只是按同日抽样量算的期望值，不是真做过 A/B 实验。"
         )
+
+    with st.expander("工程化交付：Hive SQL / Iceberg v2 / Power BI / Linux 批处理", expanded=False):
+        project_root = Path(__file__).resolve().parent
+        hive_dir = project_root / "sql" / "hive"
+        iceberg_dir = project_root / "sql" / "iceberg"
+        delivery_items: list[tuple[str, Path, str]] = []
+        if hive_dir.is_dir():
+            hql_files = sorted(hive_dir.glob("*.hql"))
+            hql_files.sort(key=lambda p: (0 if p.name == "08_review_rule_scoring.hql" else 1, p.name))
+            for p in hql_files:
+                delivery_items.append((f"Hive SQL · {p.name}", p, "sql"))
+        if iceberg_dir.is_dir():
+            for p in sorted(iceberg_dir.glob("*.sql")):
+                delivery_items.append((f"Iceberg v2 · {p.name}", p, "sql"))
+        for label, rel_path, lang in [
+            ("Power BI · measures.dax", "powerbi/measures.dax", "text"),
+            ("Power BI · power_query_m.pq", "powerbi/power_query_m.pq", "text"),
+            ("Linux 批处理 · run_daily_rules.sh", "scripts/run_daily_rules.sh", "bash"),
+        ]:
+            target = project_root / rel_path
+            if target.is_file():
+                delivery_items.append((label, target, lang))
+
+        st.caption(
+            "离线回测口径说明：Hive SQL 9 份脚本已在本地 Docker `hive-metastore` + `spark-thrift` "
+            "通过 Beeline 实跑验证（9/9 PASS）；Iceberg v2 脚本已在 Spark 4.3.0 + REST Catalog "
+            "完成 Schema 演化、MoR UPDATE/MERGE 与 Time Travel 实跑（3 个快照），均非线上实时拦截。"
+        )
+        if not delivery_items:
+            st.info("未检测到可预览的工程化交付脚本文件。")
+        else:
+            label_map = {label: (path, lang) for label, path, lang in delivery_items}
+            sel_col, dl_col = st.columns([3.2, 1.0], vertical_alignment="bottom")
+            with sel_col:
+                selected_label = st.selectbox(
+                    "选择交付脚本",
+                    list(label_map.keys()),
+                    key="engineering_artifact_select",
+                )
+            selected_path, selected_lang = label_map[selected_label]
+            content = selected_path.read_text(encoding="utf-8")
+            with dl_col:
+                st.download_button(
+                    f"下载 {selected_path.name}",
+                    data=content.encode("utf-8"),
+                    file_name=selected_path.name,
+                    mime="text/plain",
+                    width="stretch",
+                    on_click="ignore",
+                )
+            st.code(content, language=selected_lang, line_numbers=True)
 
 
 @st.fragment

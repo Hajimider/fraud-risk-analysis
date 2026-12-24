@@ -1,0 +1,43 @@
+table dimension_associations
+	lineageTag: c4367f95-745a-452d-96c9-c5be21251731
+
+	column dimension
+		dataType: string
+		lineageTag: 19b21201-0ea1-4a1d-9030-1d4c1ee99f8b
+		sourceColumn: dimension
+
+	column groups
+		dataType: int64
+		lineageTag: 8695b92c-c475-4551-b8cb-af62c0e9c4d2
+		sourceColumn: groups
+
+	column p_value
+		dataType: double
+		lineageTag: 899aeac1-ff0c-47c4-b624-e10426da5311
+		sourceColumn: p_value
+
+	column cramers_v
+		dataType: double
+		lineageTag: 804a4585-edbc-4810-9e8e-1cd433c28497
+		sourceColumn: cramers_v
+
+	column sparse_expected
+		dataType: boolean
+		lineageTag: d8f89b86-2f13-4d59-a296-616b38799255
+		sourceColumn: sparse_expected
+
+	column p_adj_fdr
+		dataType: double
+		lineageTag: a07e7051-b19e-4d90-b450-f509f6ac0d66
+		sourceColumn: p_adj_fdr
+
+	partition dimension_associations = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\dimension_associations.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"dimension", type text}, {"groups", Int64.Type}, {"p_value", type number}, {"cramers_v", type number}, {"sparse_expected", type logical}, {"p_adj_fdr", type number}}, "en-US")
+				in
+				    Typed
+

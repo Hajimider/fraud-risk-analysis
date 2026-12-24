@@ -1,0 +1,98 @@
+table month_mix
+	lineageTag: 56fb464a-2bc1-451e-8936-d247362bb5af
+
+	column block_30d
+		dataType: int64
+		lineageTag: bb484944-705f-41fb-a55f-4c8b7e89fd1c
+		sourceColumn: block_30d
+
+	column ProductCD
+		dataType: string
+		lineageTag: 2077a389-18b4-4389-bfff-8273d4897164
+		sourceColumn: ProductCD
+
+	column n
+		dataType: int64
+		lineageTag: 06837cf0-a4b6-4944-96bd-e759488e487d
+		sourceColumn: n
+
+	column frauds
+		dataType: int64
+		lineageTag: 8616d18b-5277-47b1-ac1f-2d25a8f013ad
+		sourceColumn: frauds
+
+	column fraud_rate
+		dataType: double
+		lineageTag: 42d26953-0949-454f-b729-0dc196ae2f4a
+		sourceColumn: fraud_rate
+
+	column fraud_amount
+		dataType: double
+		lineageTag: 4f458df0-f192-40cb-b5bb-b6178181a0fd
+		sourceColumn: fraud_amount
+
+	column mix_rank
+		dataType: int64
+		lineageTag: b13361b1-61ef-47b8-b35c-4faa7c6def15
+		sourceColumn: mix_rank
+
+	column block_transactions
+		dataType: int64
+		lineageTag: 17916263-5795-4991-98de-cd1e54637abf
+		sourceColumn: block_transactions
+
+	column days
+		dataType: int64
+		lineageTag: ce9742fe-99b3-4f0e-b6f7-6c26d8644c96
+		sourceColumn: days
+
+	column block_fraud_rate
+		dataType: double
+		lineageTag: 113b764e-cea7-4d6c-912b-d9a6086a3ea9
+		sourceColumn: block_fraud_rate
+
+	column is_complete
+		dataType: boolean
+		lineageTag: 281c29cd-82e0-44b3-8d03-842830d82ea4
+		sourceColumn: is_complete
+
+	column previous_complete_block
+		dataType: int64
+		lineageTag: 78f21af0-073c-4560-b168-53628885e607
+		sourceColumn: previous_complete_block
+
+	column transition_total_change
+		dataType: double
+		lineageTag: e330b669-a578-4528-9f87-9dc782b31180
+		sourceColumn: transition_total_change
+
+	column transition_structure_effect
+		dataType: double
+		lineageTag: 62502f36-918e-4e50-8883-917b7083536a
+		sourceColumn: transition_structure_effect
+
+	column transition_rate_effect
+		dataType: double
+		lineageTag: 2684c1e8-4e81-42fb-acb8-355dab50c500
+		sourceColumn: transition_rate_effect
+
+	column product_structure_effect
+		dataType: double
+		lineageTag: a76b113a-eea2-48de-9d98-968281587b2d
+		sourceColumn: product_structure_effect
+
+	column product_rate_effect
+		dataType: double
+		lineageTag: 8670a3d0-6496-44ae-a6c6-9dd0b6bf13b6
+		sourceColumn: product_rate_effect
+
+	partition month_mix = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\month_mix.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"block_30d", Int64.Type}, {"ProductCD", type text}, {"n", Int64.Type}, {"frauds", Int64.Type}, {"fraud_rate", type number}, {"fraud_amount", type number}, {"mix_rank", Int64.Type}, {"block_transactions", Int64.Type}, {"days", Int64.Type}, {"block_fraud_rate", type number}, {"is_complete", type logical}, {"previous_complete_block", Int64.Type}, {"transition_total_change", type number}, {"transition_structure_effect", type number}, {"transition_rate_effect", type number}, {"product_structure_effect", type number}, {"product_rate_effect", type number}}, "en-US")
+				in
+				    Typed
+

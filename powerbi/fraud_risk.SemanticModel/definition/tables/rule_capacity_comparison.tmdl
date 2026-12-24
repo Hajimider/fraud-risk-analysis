@@ -1,0 +1,88 @@
+table rule_capacity_comparison
+	lineageTag: 7ff561f8-8fc3-4574-a434-66c2845954d6
+
+	column capacity
+		dataType: double
+		lineageTag: 580a9be9-f483-4f6c-a567-4e9913d9e54b
+		sourceColumn: capacity
+
+	column rules_selected
+		dataType: int64
+		lineageTag: 1cf257ba-685a-4efa-8cc2-b862a0ae7e55
+		sourceColumn: rules_selected
+
+	column n_reviewed
+		dataType: int64
+		lineageTag: 356a80cb-c251-4670-8990-f2ca733e6daf
+		sourceColumn: n_reviewed
+
+	column n_hit
+		dataType: int64
+		lineageTag: db5819ec-12e1-4406-8c16-283a19f77e85
+		sourceColumn: n_hit
+
+	column capacity_slots
+		dataType: int64
+		lineageTag: 9431108f-800c-47e4-8b6e-ad07c020de35
+		sourceColumn: capacity_slots
+
+	column review_days
+		dataType: int64
+		lineageTag: 513a95da-553d-4ac6-b665-52b785d7fbe9
+		sourceColumn: review_days
+
+	column fraud_count
+		dataType: int64
+		lineageTag: 8f77eb2c-c95b-40f4-9d83-11b784b3122f
+		sourceColumn: fraud_count
+
+	column precision
+		dataType: double
+		lineageTag: dc453bdb-bce4-4daf-837b-0fd0f263d6b8
+		sourceColumn: precision
+
+	column recall
+		dataType: double
+		lineageTag: cd346402-eec3-4e59-8503-e796088cdffa
+		sourceColumn: recall
+
+	column captured_fraud_amount
+		dataType: double
+		lineageTag: 31209c02-c9a4-4cf4-afcb-f48887442e3d
+		sourceColumn: captured_fraud_amount
+
+	column amount_coverage
+		dataType: double
+		lineageTag: 03b2e133-c8a4-4691-bee3-85bf89cbff85
+		sourceColumn: amount_coverage
+
+	column normal_interference
+		dataType: double
+		lineageTag: 088354ec-11ed-48aa-8f67-c8e01ebad4fe
+		sourceColumn: normal_interference
+
+	column random_expected_frauds
+		dataType: double
+		lineageTag: 37e3a6c6-2333-410e-965c-f821446f1bd2
+		sourceColumn: random_expected_frauds
+
+	column random_expected_amount_share
+		dataType: double
+		lineageTag: 14b7907f-676b-4ffc-89cc-1f5f4ef30229
+		sourceColumn: random_expected_amount_share
+
+	column test_fraud_transactions
+		dataType: int64
+		lineageTag: 60d5e98c-4e96-4613-b483-09c0f9cbb0e0
+		sourceColumn: test_fraud_transactions
+
+	partition rule_capacity_comparison = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\rule_capacity_comparison.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"capacity", type number}, {"rules_selected", Int64.Type}, {"n_reviewed", Int64.Type}, {"n_hit", Int64.Type}, {"capacity_slots", Int64.Type}, {"review_days", Int64.Type}, {"fraud_count", Int64.Type}, {"precision", type number}, {"recall", type number}, {"captured_fraud_amount", type number}, {"amount_coverage", type number}, {"normal_interference", type number}, {"random_expected_frauds", type number}, {"random_expected_amount_share", type number}, {"test_fraud_transactions", Int64.Type}}, "en-US")
+				in
+				    Typed
+

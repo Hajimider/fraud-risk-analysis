@@ -1,0 +1,48 @@
+table loss_pareto
+	lineageTag: 00119e01-49e6-495a-93c6-18de811a9a51
+
+	column ProductCD
+		dataType: string
+		lineageTag: 223c32a8-7d3f-4590-a22c-8402d2e1793d
+		sourceColumn: ProductCD
+
+	column card6
+		dataType: string
+		lineageTag: a9b7b1a8-8ea8-45af-8a44-9f3296f59803
+		sourceColumn: card6
+
+	column amount_band
+		dataType: string
+		lineageTag: 0bd3ae6c-359c-4d5f-b7a3-5621675ac27f
+		sourceColumn: amount_band
+
+	column n
+		dataType: int64
+		lineageTag: c4c84601-8e5b-4269-b1ef-64363789c904
+		sourceColumn: n
+
+	column loss
+		dataType: double
+		lineageTag: cfa8d115-3fa1-4a2f-a5b1-62e2c0264dd9
+		sourceColumn: loss
+
+	column cum_loss_share
+		dataType: double
+		lineageTag: dec9f9dd-44c1-4d8a-868e-04ee3e4a1cff
+		sourceColumn: cum_loss_share
+
+	column cum_transaction_share
+		dataType: double
+		lineageTag: 358328c8-742e-4662-b93b-23b1a584248f
+		sourceColumn: cum_transaction_share
+
+	partition loss_pareto = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\loss_pareto.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ProductCD", type text}, {"card6", type text}, {"amount_band", type text}, {"n", Int64.Type}, {"loss", type number}, {"cum_loss_share", type number}, {"cum_transaction_share", type number}}, "en-US")
+				in
+				    Typed
+

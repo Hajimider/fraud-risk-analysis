@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "fraud_risk"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "91505244-cb42-41e8-afc8-ced417b71e87"
+  }
+}

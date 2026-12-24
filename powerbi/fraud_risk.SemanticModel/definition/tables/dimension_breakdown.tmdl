@@ -1,0 +1,83 @@
+table dimension_breakdown
+	lineageTag: 101fa8e5-b1e8-44b7-9106-42ce15cb258a
+
+	column dimension
+		dataType: string
+		lineageTag: eaa02e05-761a-44ee-8467-fdd6da163393
+		sourceColumn: dimension
+
+	column segment
+		dataType: string
+		lineageTag: b8b40d66-24a5-4509-b950-114ef611a755
+		sourceColumn: segment
+
+	column n
+		dataType: int64
+		lineageTag: 6ea43433-5130-4f74-b4ab-7b1778948c15
+		sourceColumn: n
+
+	column frauds
+		dataType: int64
+		lineageTag: 3372d44f-fc20-4e79-b570-96b49a25b91a
+		sourceColumn: frauds
+
+	column fraud_amount
+		dataType: double
+		lineageTag: cd211d25-a3a4-4972-a748-689bed1c67f7
+		sourceColumn: fraud_amount
+
+	column rate
+		dataType: double
+		lineageTag: d6743ca2-7947-438e-b016-bc1918922103
+		sourceColumn: rate
+
+	column ci95_lower
+		dataType: double
+		lineageTag: 95bd3307-c168-4ce5-a31b-2a23a11d2f9d
+		sourceColumn: ci95_lower
+
+	column ci95_upper
+		dataType: double
+		lineageTag: 40705d8d-d182-4a74-a61b-56bcf5574506
+		sourceColumn: ci95_upper
+
+	column lift
+		dataType: double
+		lineageTag: 4611802a-bae4-4e5c-930b-49c606b3c2d3
+		sourceColumn: lift
+
+	column loss_share
+		dataType: double
+		lineageTag: 1eccb7ee-f600-4001-9ec4-8adad9893bba
+		sourceColumn: loss_share
+
+	column p_value
+		dataType: double
+		lineageTag: aed257b7-6826-4257-befe-8cefe47d7f7c
+		sourceColumn: p_value
+
+	column phi
+		dataType: double
+		lineageTag: 70492daa-bf6f-42d5-adee-9aafbcde6efe
+		sourceColumn: phi
+
+	column sparse_expected
+		dataType: boolean
+		lineageTag: c7753980-f129-48fb-b045-c9c505d825ae
+		sourceColumn: sparse_expected
+
+	column p_adj_fdr
+		dataType: double
+		lineageTag: 3f588964-eb41-4ac8-978a-51c7faffc1c1
+		sourceColumn: p_adj_fdr
+
+	partition dimension_breakdown = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\dimension_breakdown.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"dimension", type text}, {"segment", type text}, {"n", Int64.Type}, {"frauds", Int64.Type}, {"fraud_amount", type number}, {"rate", type number}, {"ci95_lower", type number}, {"ci95_upper", type number}, {"lift", type number}, {"loss_share", type number}, {"p_value", type number}, {"phi", type number}, {"sparse_expected", type logical}, {"p_adj_fdr", type number}}, "en-US")
+				in
+				    Typed
+

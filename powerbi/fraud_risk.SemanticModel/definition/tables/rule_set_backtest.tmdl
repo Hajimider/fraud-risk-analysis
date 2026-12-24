@@ -1,0 +1,73 @@
+table rule_set_backtest
+	lineageTag: 9ae75a64-9981-48e1-8e2c-f4daf12ddbc8
+
+	column dimension
+		dataType: string
+		lineageTag: 0f797a33-8496-453c-b872-6661fe83f549
+		sourceColumn: dimension
+
+	column value
+		dataType: string
+		lineageTag: 551b698a-67e6-4f69-933e-26cf9649b920
+		sourceColumn: value
+
+	column n_discovery
+		dataType: int64
+		lineageTag: cce3d855-ea63-4840-b792-3b60bcd88919
+		sourceColumn: n_discovery
+
+	column precision_discovery
+		dataType: double
+		lineageTag: ec8fe035-8dae-4110-b8b9-fd6ff66eca84
+		sourceColumn: precision_discovery
+
+	column lift_discovery
+		dataType: double
+		lineageTag: 54513186-6123-4384-897e-1543e720f0b6
+		sourceColumn: lift_discovery
+
+	column fraud_amount_discovery
+		dataType: double
+		lineageTag: 8f161b0f-6680-45f2-aa60-91e15664ef0c
+		sourceColumn: fraud_amount_discovery
+
+	column n_test
+		dataType: int64
+		lineageTag: e53cfa96-7483-4a41-a9d4-8b22decefabe
+		sourceColumn: n_test
+
+	column hit_rate
+		dataType: double
+		lineageTag: e6e0564f-a99e-4970-8716-e15b70492185
+		sourceColumn: hit_rate
+
+	column precision_test
+		dataType: double
+		lineageTag: 8725cb18-7962-41da-a6d0-b0872d44a3a0
+		sourceColumn: precision_test
+
+	column recall_test
+		dataType: double
+		lineageTag: ab20585b-def5-4be4-8c45-0f202edaefcd
+		sourceColumn: recall_test
+
+	column amount_coverage
+		dataType: double
+		lineageTag: ab766448-f222-4b91-a16d-b2ae342fcfd1
+		sourceColumn: amount_coverage
+
+	column normal_interference
+		dataType: double
+		lineageTag: 4d75d81c-bd9c-4913-8cbb-d75e77e7a297
+		sourceColumn: normal_interference
+
+	partition rule_set_backtest = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\rule_set_backtest.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"dimension", type text}, {"value", type text}, {"n_discovery", Int64.Type}, {"precision_discovery", type number}, {"lift_discovery", type number}, {"fraud_amount_discovery", type number}, {"n_test", Int64.Type}, {"hit_rate", type number}, {"precision_test", type number}, {"recall_test", type number}, {"amount_coverage", type number}, {"normal_interference", type number}}, "en-US")
+				in
+				    Typed
+

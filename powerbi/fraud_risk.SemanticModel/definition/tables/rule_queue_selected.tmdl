@@ -1,0 +1,153 @@
+table rule_queue_selected
+	lineageTag: 8ac8a28d-2ae3-4fc3-9bcb-193029f5188e
+
+	column priority
+		dataType: int64
+		lineageTag: 7113ea3e-164f-4e56-a019-4376e57819e2
+		sourceColumn: priority
+
+	column dimension
+		dataType: string
+		lineageTag: 926b28be-11a7-4350-a343-9b1e23731c64
+		sourceColumn: dimension
+
+	column value
+		dataType: string
+		lineageTag: a4e405b6-5610-4340-a2f2-094e192eead6
+		sourceColumn: value
+
+	column n_discovery
+		dataType: int64
+		lineageTag: 95ee203a-9d86-4110-8937-326762ccc015
+		sourceColumn: n_discovery
+
+	column precision_discovery
+		dataType: double
+		lineageTag: 05c065c8-bbaa-4e09-91f7-9331da0e2c6b
+		sourceColumn: precision_discovery
+
+	column lift_discovery
+		dataType: double
+		lineageTag: a1617677-1c49-408a-ab94-504fcc9e3e47
+		sourceColumn: lift_discovery
+
+	column fraud_amount_discovery
+		dataType: double
+		lineageTag: 44652a8a-7263-4c6c-8e2f-6b247a54b4f4
+		sourceColumn: fraud_amount_discovery
+
+	column n_incremental_discovery
+		dataType: int64
+		lineageTag: fc06455e-cd97-4de5-b158-2d1b49dc68e7
+		sourceColumn: n_incremental_discovery
+
+	column frauds_incremental_discovery
+		dataType: int64
+		lineageTag: 834dfc41-5d65-4199-9599-0040fde2cc53
+		sourceColumn: frauds_incremental_discovery
+
+	column precision_incremental_discovery
+		dataType: double
+		lineageTag: 753b5ae6-175c-4925-99c9-327e8f1c29a5
+		sourceColumn: precision_incremental_discovery
+
+	column lift_incremental_discovery
+		dataType: double
+		lineageTag: 2d4cdc25-a505-48c5-a8e4-5bde3ef3a756
+		sourceColumn: lift_incremental_discovery
+
+	column fraud_amount_incremental_discovery
+		dataType: double
+		lineageTag: e16c0034-cc05-44f9-b00a-6572b12bc37a
+		sourceColumn: fraud_amount_incremental_discovery
+
+	column n_test_uncapped
+		dataType: int64
+		lineageTag: 65de904f-d7aa-4f6e-86c4-82e180bae195
+		sourceColumn: n_test_uncapped
+
+	column precision_test_uncapped
+		dataType: double
+		lineageTag: e80c43a5-81f0-42bd-a432-dd01a7e03609
+		sourceColumn: precision_test_uncapped
+
+	column recall_contribution_uncapped
+		dataType: double
+		lineageTag: dcd17744-ed50-4e8e-9e72-c03c8e758462
+		sourceColumn: recall_contribution_uncapped
+
+	column amount_coverage_uncapped
+		dataType: double
+		lineageTag: f42a2a96-bc55-4de4-ad22-b3e9b0889d91
+		sourceColumn: amount_coverage_uncapped
+
+	column n_test_2pct
+		dataType: int64
+		lineageTag: 48cd00b0-bfd5-48f3-b5fa-f292a2dc72f0
+		sourceColumn: n_test_2pct
+
+	column precision_test_2pct
+		dataType: double
+		lineageTag: 6a2f9096-14b4-496a-8ca5-5cbc987696fb
+		sourceColumn: precision_test_2pct
+
+	column recall_contribution_2pct
+		dataType: double
+		lineageTag: 893addbc-eafe-496c-85fd-6371e5867009
+		sourceColumn: recall_contribution_2pct
+
+	column amount_coverage_2pct
+		dataType: double
+		lineageTag: 7b094b28-2f14-4d05-9b2a-3df84d6c4fdf
+		sourceColumn: amount_coverage_2pct
+
+	column n_test_3pct
+		dataType: int64
+		lineageTag: db9d1151-0e2f-4d8e-af2e-dd37ff9f1ef9
+		sourceColumn: n_test_3pct
+
+	column precision_test_3pct
+		dataType: double
+		lineageTag: e432019e-ab43-4474-a476-7535fc956f5d
+		sourceColumn: precision_test_3pct
+
+	column recall_contribution_3pct
+		dataType: double
+		lineageTag: a4aba3f3-6dbf-4866-9495-31c2a4b773d1
+		sourceColumn: recall_contribution_3pct
+
+	column amount_coverage_3pct
+		dataType: double
+		lineageTag: 935046ea-6198-44bc-ac7f-89865d72f7c3
+		sourceColumn: amount_coverage_3pct
+
+	column n_test_5pct
+		dataType: int64
+		lineageTag: f91a6277-9f52-4830-8301-70582037a3dc
+		sourceColumn: n_test_5pct
+
+	column precision_test_5pct
+		dataType: double
+		lineageTag: e52e133d-a96b-49ef-8325-6d38a24d3214
+		sourceColumn: precision_test_5pct
+
+	column recall_contribution_5pct
+		dataType: double
+		lineageTag: bc9098e6-b45e-4250-8f51-3ccff46f384a
+		sourceColumn: recall_contribution_5pct
+
+	column amount_coverage_5pct
+		dataType: double
+		lineageTag: c19349f8-01c3-4c64-bc12-9dc77f38017a
+		sourceColumn: amount_coverage_5pct
+
+	partition rule_queue_selected = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\rule_queue_selected.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"priority", Int64.Type}, {"dimension", type text}, {"value", type text}, {"n_discovery", Int64.Type}, {"precision_discovery", type number}, {"lift_discovery", type number}, {"fraud_amount_discovery", type number}, {"n_incremental_discovery", Int64.Type}, {"frauds_incremental_discovery", Int64.Type}, {"precision_incremental_discovery", type number}, {"lift_incremental_discovery", type number}, {"fraud_amount_incremental_discovery", type number}, {"n_test_uncapped", Int64.Type}, {"precision_test_uncapped", type number}, {"recall_contribution_uncapped", type number}, {"amount_coverage_uncapped", type number}, {"n_test_2pct", Int64.Type}, {"precision_test_2pct", type number}, {"recall_contribution_2pct", type number}, {"amount_coverage_2pct", type number}, {"n_test_3pct", Int64.Type}, {"precision_test_3pct", type number}, {"recall_contribution_3pct", type number}, {"amount_coverage_3pct", type number}, {"n_test_5pct", Int64.Type}, {"precision_test_5pct", type number}, {"recall_contribution_5pct", type number}, {"amount_coverage_5pct", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,300 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "fr_p2_rules",
+  "position": {
+    "x": 32,
+    "y": 636,
+    "z": 8,
+    "height": 412,
+    "width": 1856,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rule_queue_selected"
+                    }
+                  },
+                  "Property": "priority"
+                }
+              },
+              "queryRef": "rule_queue_selected.priority",
+              "nativeQueryRef": "priority"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rule_queue_selected"
+                    }
+                  },
+                  "Property": "dimension"
+                }
+              },
+              "queryRef": "rule_queue_selected.dimension",
+              "nativeQueryRef": "dimension"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "rule_queue_selected"
+                    }
+                  },
+                  "Property": "value"
+                }
+              },
+              "queryRef": "rule_queue_selected.value",
+              "nativeQueryRef": "value"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "lift_incremental_discovery"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.lift_incremental_discovery)",
+              "nativeQueryRef": "lift_incremental_discovery"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "n_test_2pct"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.n_test_2pct)",
+              "nativeQueryRef": "n_test_2pct"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "precision_test_2pct"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.precision_test_2pct)",
+              "nativeQueryRef": "precision_test_2pct"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "n_test_3pct"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.n_test_3pct)",
+              "nativeQueryRef": "n_test_3pct"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "precision_test_3pct"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.precision_test_3pct)",
+              "nativeQueryRef": "precision_test_3pct"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "n_test_5pct"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.n_test_5pct)",
+              "nativeQueryRef": "n_test_5pct"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "rule_queue_selected"
+                        }
+                      },
+                      "Property": "precision_test_5pct"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Agg(rule_queue_selected.precision_test_5pct)",
+              "nativeQueryRef": "precision_test_5pct"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'冻结 11 条优先级规则队列（与 review_rule_policy.json 及 Hive 08_review_rule_scoring.hql 1:1 对齐）'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F172A'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E2E8F0'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

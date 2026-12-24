@@ -1,0 +1,81 @@
+table _Measures
+	lineageTag: fd3aa988-7549-42e6-92f9-4a56d00265b7
+
+	measure 'Total Transactions' = SUM ( daily_trend[n] )
+		formatString: #,##0
+		lineageTag: 1b4ea261-a684-41be-897a-9efb75491479
+
+	measure 'Overall Fraud Rate' = DIVIDE ( SUM ( daily_trend[frauds] ), SUM ( daily_trend[n] ), 0 )
+		formatString: 0.00%
+		lineageTag: 8d4753c7-696c-486c-ae8e-4025aedca46e
+
+	measure 'Overall Fraud Rate (bp)' = [Overall Fraud Rate] * 10000
+		formatString: 0.00
+		lineageTag: 4bd1aca7-affb-49c7-828f-afea3e9046b1
+
+	measure 'Total Fraud Amount Approx' = SUM ( daily_trend[fraud_amount] )
+		formatString: $#,##0.00
+		lineageTag: 0ff722f6-dd1d-46d2-81b8-f47d9338ed25
+
+	measure 'Laney Anomaly Days' = COALESCE ( CALCULATE ( COUNTROWS ( anomaly_days ), anomaly_days[anomaly] = TRUE () ), 0 )
+		formatString: #,##0
+		lineageTag: 7b9ad204-3357-40e2-b952-a01ca643c648
+
+	measure 'Kitagawa Structure Effect (bp)' =
+			VAR FirstBlock = CALCULATE ( MIN ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+			VAR LastBlock = CALCULATE ( MAX ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+			VAR FirstTotal = CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = FirstBlock )
+			VAR LastTotal = CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = LastBlock )
+			RETURN IF ( ISBLANK ( FirstBlock ) || ISBLANK ( LastBlock ) || FirstBlock = LastBlock, BLANK (), SUMX ( VALUES ( month_mix[ProductCD] ), VAR n0 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = FirstBlock ) VAR f0 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = FirstBlock ) VAR n1 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = LastBlock ) VAR f1 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = LastBlock ) VAR w0 = DIVIDE ( n0, FirstTotal, 0 ) VAR w1 = DIVIDE ( n1, LastTotal, 0 ) VAR r0 = DIVIDE ( f0, n0, 0 ) VAR r1 = DIVIDE ( f1, n1, 0 ) RETURN ( w1 - w0 ) * ( r0 + r1 ) / 2 * 10000 ) )
+		formatString: 0.00
+		lineageTag: 8a57d449-e8fb-4f03-8ff9-b16837dce58f
+
+	measure 'Kitagawa Rate Effect (bp)' =
+			VAR FirstBlock = CALCULATE ( MIN ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+			VAR LastBlock = CALCULATE ( MAX ( month_mix[block_30d] ), ALL ( month_mix[ProductCD] ), month_mix[is_complete] = TRUE () )
+			VAR FirstTotal = CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = FirstBlock )
+			VAR LastTotal = CALCULATE ( SUM ( month_mix[n] ), ALL ( month_mix[ProductCD] ), month_mix[block_30d] = LastBlock )
+			RETURN IF ( ISBLANK ( FirstBlock ) || ISBLANK ( LastBlock ) || FirstBlock = LastBlock, BLANK (), SUMX ( VALUES ( month_mix[ProductCD] ), VAR n0 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = FirstBlock ) VAR f0 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = FirstBlock ) VAR n1 = CALCULATE ( SUM ( month_mix[n] ), month_mix[block_30d] = LastBlock ) VAR f1 = CALCULATE ( SUM ( month_mix[frauds] ), month_mix[block_30d] = LastBlock ) VAR w0 = DIVIDE ( n0, FirstTotal, 0 ) VAR w1 = DIVIDE ( n1, LastTotal, 0 ) VAR r0 = DIVIDE ( f0, n0, 0 ) VAR r1 = DIVIDE ( f1, n1, 0 ) RETURN ( r1 - r0 ) * ( w0 + w1 ) / 2 * 10000 ) )
+		formatString: 0.00
+		lineageTag: c5ab9055-fd07-4cf5-80b0-6809eeddb8ab
+
+	measure 'Pareto Top16 Loss Share' =
+			VAR TotalLoss = CALCULATE ( SUM ( loss_pareto[loss] ), ALL ( loss_pareto ) )
+			VAR Top16Loss = SUMX ( TOPN ( 16, ALL ( loss_pareto ), loss_pareto[loss], DESC ), loss_pareto[loss] )
+			RETURN DIVIDE ( Top16Loss, TotalLoss, 0 )
+		formatString: 0.00%
+		lineageTag: 032cc800-5ea6-434d-b9f5-f8130fecb890
+
+	measure 'Review Precision (By Cap)' =
+			VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+			RETURN CALCULATE ( DIVIDE ( SUM ( rule_capacity_comparison[fraud_count] ), SUM ( rule_capacity_comparison[n_reviewed] ), 0 ), ALL ( rule_capacity_comparison ), rule_capacity_comparison[capacity] = SelCap )
+		formatString: 0.00%
+		lineageTag: 7e744c05-0aa3-40f1-a1bf-0a79e9300f41
+
+	measure 'Review Recall (By Cap)' =
+			VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+			RETURN CALCULATE ( DIVIDE ( SUM ( rule_capacity_comparison[fraud_count] ), MAX ( rule_capacity_comparison[test_fraud_transactions] ), 0 ), ALL ( rule_capacity_comparison ), rule_capacity_comparison[capacity] = SelCap )
+		formatString: 0.00%
+		lineageTag: 17fb9a03-02ee-4b21-804d-77e7cf12d1be
+
+	measure 'Captured Fraud Amount (By Cap)' =
+			VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+			RETURN CALCULATE ( SUM ( rule_capacity_comparison[captured_fraud_amount] ), ALL ( rule_capacity_comparison ), rule_capacity_comparison[capacity] = SelCap )
+		formatString: $#,##0.00
+		lineageTag: 22c9ccbd-c49a-424f-ab6b-b7b444601f45
+
+	measure 'Lift vs Random Baseline (By Cap)' =
+			VAR SelCap = SELECTEDVALUE ( rule_capacity_comparison[capacity], 0.02 )
+			RETURN CALCULATE ( DIVIDE ( SUM ( rule_capacity_comparison[fraud_count] ), SUM ( rule_capacity_comparison[random_expected_frauds] ), 0 ), ALL ( rule_capacity_comparison ), rule_capacity_comparison[capacity] = SelCap )
+		formatString: 0.00"×"
+		lineageTag: bef2e6b4-4831-4323-ba1e-7c7f736a94ec
+
+	column Metric
+		lineageTag: b8fc376e-59d2-4088-807a-f0e6555535b1
+		isNameInferred
+		sourceColumn: [Metric]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Metric", 1)
+

@@ -1,0 +1,27 @@
+model Model
+	culture: zh-CN
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: zh-CN
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table daily_trend
+ref table anomaly_days
+ref table dimension_breakdown
+ref table dimension_associations
+ref table product_stratified_check
+ref table loss_pareto
+ref table month_mix
+ref table rule_capacity_comparison
+ref table rule_set_backtest
+ref table rule_queue_selected
+ref table _Measures
+
+ref cultureInfo zh-CN
+

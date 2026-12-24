@@ -6,8 +6,12 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
-[![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-38%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
+[![Hive SQL](https://img.shields.io/badge/Hive%20SQL-9%2F9%20PASS-FDEE21?logo=apachehive&logoColor=111827)](sql/hive/README.md)
+[![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-v2%20Lakehouse-38BDF8?logo=apache&logoColor=white)](sql/iceberg/README.md)
+[![Power BI](https://img.shields.io/badge/Power%20BI-Dual--Page%20PBIP-F2C811?logo=powerbi&logoColor=111827)](powerbi/README.md)
+[![Linux](https://img.shields.io/badge/Linux-Batch%20Schedule-FCC624?logo=linux&logoColor=111827)](scripts/run_daily_rules.sh)
+[![SQLite](https://img.shields.io/badge/SQLite-CI%20%2F%20%E9%9B%B6%E4%BE%9D%E8%B5%96%E5%A4%8D%E7%8E%B0-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
+[![Pytest](https://img.shields.io/badge/Pytest-43%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
@@ -16,9 +20,9 @@
 
 ---
 
-人工复核每天能审的单量有限。只按欺诈率切单条规则，很容易把大量小额交易塞进队列，占着人力却挡不住高额损失；如果在同一段时间里边挑规则边看效果，历史回测看着不错，放到后续时段往往会掉点。
+人工复核每日处理容量有限。若仅按欺诈率筛选单条规则，易将大量小额交易纳入队列，占用人力却难以覆盖高额损失；若在同一时间段内同步筛选与评估规则，样本内表现通常高于后续时段。
 
-本项目用 590,540 笔 IEEE-CIS 公开交易把这套链路完整跑了一遍。读取时只裁 15 个字段，过 Schema 和 SHA-256 血缘校验后写进临时 SQLite 跑 7 条聚合查询；日监控拿前 30 天当基线算过离散校正 p-控制图；11 个业务维度补了 Cramér's V、BH-FDR 和 Wilson 95% 区间，再按产品层排查缺失混杂。时间变化只比 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）放在回测末段一起算。
+本项目用 590,540 笔 IEEE-CIS 公开交易把这套链路完整跑了一遍：前端看板直读脱敏 ADS 汇总表，SQLite 仅作零依赖本地 / CI 口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时只裁 15 个字段，过 Schema 和 SHA-256 血缘校验后执行 7 条聚合查询；日监控拿前 30 天当基线算过离散校正 p-控制图；11 个业务维度补了 Cramér's V、BH-FDR 和 Wilson 95% 区间，再按产品层排查缺失混杂。时间变化只比 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）放在回测末段一起算。
 
 ![IEEE-CIS 交易风险分析看板总览：浅云蓝与纯白亮色主题、每日欺诈率走势与过离散校正控制限](docs/dashboard_overview.png)
 
@@ -52,7 +56,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run dashboard.py
 ```
 
-没有 Kaggle 原始数据时，可以用 `--demo` 参数生成可复现合成交易流并跑完整个分析链路（默认输出到 `outputs_demo/`，不覆盖真实结果）：
+没有 Kaggle 原始数据时，可使用 `--demo` 参数生成可复现的合成交易流并执行完整分析链路（默认输出至 `outputs_demo/`，不覆盖真实结果）：
 
 ```powershell
 python run_analysis.py --demo
@@ -83,7 +87,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-38 项 Pytest 测试覆盖字段派生、Schema 校验与 `--demo` 合成流、SQLite 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 SQLite 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数，以及 6 页 Streamlit 看板渲染。
+43 项 Pytest 测试（含 `tests/test_hive_powerbi_ops.py` 5 项校验）覆盖字段派生、Schema 校验与 `--demo` 合成流、SQLite 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 SQLite 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数、6 页 Streamlit 看板渲染，以及 Hive SQL / Power BI / Linux 批处理脚本一致性校验。
 
 </details>
 
@@ -225,8 +229,8 @@ ORDER BY
 
 | 控制限口径 | 全期超限日 | 其中偏高 | 基线期报警 | 基线后报警 | 适用说明 |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| 过离散校正 p'（主口径） | **25** | 25 | **1** | 24 | 按日间波动放宽带宽，少误报，专盯真实抬升 |
-| 经典二项 3σ（对照） | 104 | 100 | 8 | 96 | 假设太严，全期一半多天数报警，没法直接值班 |
+| 过离散校正 p'（主口径） | **25** | 25 | **1** | 24 | 按日间波动放宽控制限，降低误报，聚焦显著抬升 |
+| 经典二项 3σ（对照） | 104 | 100 | 8 | 96 | 假设偏严，超半数日期触发告警，难以直接用于日常监控 |
 | 前 30 日滑动（对照，后 152 天） | 6 | 4 | 0 | 6 | 严格 `shift(1)` 后按前 30 天移动极差滚动估计 `rolling_sigma_z`（范围 1.68–4.01，下限 1.0） |
 
 过离散校正口径下，欺诈率最高的三个相对日（时区未知）为：
@@ -341,6 +345,34 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 更多口径定义见 [`docs/指标口径.md`](docs/指标口径.md)，书面分析见 [`docs/业务分析报告.md`](docs/业务分析报告.md)。
 
+## 工程化扩展（离线迁移与交付）
+
+本项目在单机 Python/SQLite/Streamlit 分析闭环之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
+
+- **双视角项目定位**：同一套脱敏口径同时服务**数分监控归因视角**（Laney 过离散控制图、11 维 Cramér's V、W/非 W 混杂分层、对称 Kitagawa 拆解）与**风控规则回测视角**（发现期冻结 11 条优先级队列、Block 4–6 按日 2%/3%/5% 容量截断、跨期精确率衰减）。
+- **Hive SQL 迁移与规则打标（[`sql/hive/`](sql/hive/README.md)）**：包含 ODS/DWD/ADS 分区表 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合迁移脚本（分区裁剪、30 日滚动基线、Kitagawa 拆解与防倾斜参数），以及严格对齐 `outputs/review_rule_policy.json` 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)（逐笔打标 + `${daily_cap_rate}` 按日 `ROW_NUMBER()` 截断队列）。全部 9 份 `.hql` 已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**），仍属离线回测与本地集群验证，非线上实时拦截。
+- **Apache Iceberg v2 湖仓实跑（[`sql/iceberg/`](sql/iceberg/README.md)）**：在本地 Docker `spark-thrift`（`apache/spark:4.3.0`）+ `iceberg-rest`（`http://iceberg-rest:8181`）双 Catalog 环境下运行 [`01_lakehouse_demo.sql`](sql/iceberg/01_lakehouse_demo.sql)，基于 `outputs/anomaly_days.csv` 维护 `iceberg.fraud_lakehouse.daily_anomaly_monitor`，完成 **3 个快照**演进：
+  - Snapshot 1（`1135466640076677812`，`append`）：写入发现期 Block 0–3 共 **21** 行（8 列），交易 `66,115` 笔、欺诈 `3,477` 笔、敞口 `$485,288.968`。
+  - Snapshot 2（`3558702532381852460`，`overwrite`）：`ADD COLUMNS` 新增 `risk_tier` / `review_action`（10 列）+ MoR `UPDATE` 分层（42 records − 21 pos deletes = **21** 有效行）。
+  - Snapshot 3（`2113892213081520146`，`overwrite`）：MoR `MERGE INTO` 写入测试期 4 日并提级 `rel_day=120`（`P2_WATCH` → `P0_CRITICAL`，47 records − 22 pos deletes = **25** 有效行），累计交易 `77,048` 笔、欺诈 `4,030` 笔、敞口 `$566,544.605`；通过 `FOR VERSION AS OF` 完成 Time Travel 快照回溯验证。
+- **Power BI 双页成品看板（[`powerbi/`](powerbi/README.md)）**：直读 `outputs/*.csv` 脱敏汇总表，提供 [`fraud_risk.pbip`](powerbi/fraud_risk.pbip) 工程、参数化 [`power_query_m.pq`](powerbi/power_query_m.pq) 与 10 个核心 [`measures.dax`](powerbi/measures.dax) 度量值。
+- **Linux 定时批处理（[`scripts/`](scripts/run_daily_rules.sh)）**：提供 LF 换行、严格模式（`set -euo pipefail`）的 [`run_daily_rules.sh`](scripts/run_daily_rules.sh)（参数化 `--data-dir`/`--output-dir`/`--log-dir`、产物完整性校验与结构化日志）及 [`crontab.example`](scripts/crontab.example) 定时调度示例。
+
+<table>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/powerbi_dashboard_p1.png" alt="Power BI 页 1：交易风险监控与对称 Kitagawa 异动归因（1920×1101）" width="100%" style="height: auto;" />
+      <p align="center"><b>Power BI 页 1：交易风险监控与对称 Kitagawa 异动归因</b>（1920×1101）<br>核心 KPI：<code>591 千</code> 交易笔数 · <code>3.50%</code> 笔数欺诈率 · <code>$3.08 百万</code> 欺诈金额近似 · <code>25</code> 超限日；Block 0→5 归因拆解：结构效应 <code>-50.59 bp</code> / 组内费率效应 <code>+139.29 bp</code>。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/powerbi_dashboard_p2.png" alt="Power BI 页 2：冻结 11 条规则回测与容量权衡（1920×1101）" width="100%" style="height: auto;" />
+      <p align="center"><b>Power BI 页 2：冻结 11 条规则回测与容量权衡</b>（1920×1101）<br>默认 2% 复核档位：精确率 <code>13.29%</code> · 召回率 <code>7.78%</code> · 捕获欺诈金额 <code>$109.57 千</code> · Lift <code>3.86×</code>（相对随机抽检基线）。</p>
+    </td>
+  </tr>
+</table>
+
 ## 目录结构
 
 ```text
@@ -360,6 +392,10 @@ fraud-risk-analysis/
 │   ├── dashboard_utils.py    # 看板点位图层、脱敏 AI 报告构造、筛选阈值、帕累托展示与规则排序辅助
 │   └── ai_assistant.py       # 受约束的 AI 解读与离线摘要
 ├── sql/                      # 01–07 SQLite 聚合查询脚本
+│   ├── hive/                 # Hive 分区 DDL、01–07 迁移脚本与 08 冻结规则打标队列
+│   └── iceberg/              # Spark 4.3.0 + Iceberg v2 Lakehouse 演示脚本与实跑说明
+├── powerbi/                  # Power BI 双页 PBIP 工程 (fraud_risk.pbip)、Power Query M 与 DAX 度量值
+├── scripts/                  # Linux 批处理调度脚本 (run_daily_rules.sh) 与 crontab 示例
 ├── notebooks/                # 探索分析与规则回测 Notebook（含运行输出）
 ├── outputs/                  # summary.json、run_metadata.json、review_rule_policy.json 及 14 个聚合 CSV
 ├── docs/                     # 指标口径、业务分析报告及 6 页看板截图
