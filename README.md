@@ -5,7 +5,7 @@
 用 59 万笔公开交易做日监控、结构拆解和按日复核队列回测
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://fraud-risk-analysis.streamlit.app/)
 [![Hive SQL](https://img.shields.io/badge/Hive%20SQL-9%2F9%20PASS-FDEE21?logo=apachehive&logoColor=111827)](sql/hive/README.md)
 [![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-v2%20Lakehouse-38BDF8?logo=apache&logoColor=white)](sql/iceberg/README.md)
 [![Power BI](https://img.shields.io/badge/Power%20BI-Dual--Page%20PBIP-F2C811?logo=powerbi&logoColor=111827)](powerbi/README.md)
@@ -14,7 +14,7 @@
 [![Pytest](https://img.shields.io/badge/Pytest-43%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
+[在线看板](https://fraud-risk-analysis.streamlit.app/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
 
 </div>
 
