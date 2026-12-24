@@ -24,9 +24,9 @@
 
 本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。前端同时提供 6 页 Streamlit + Altair 看板和零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
 
-![IEEE-CIS 交易风险分析看板总览：浅云蓝与纯白亮色主题、每日欺诈率走势与过离散校正控制限](docs/dashboard_overview.png)
+![IEEE-CIS 交易风险静态交互门户总览（Apache ECharts）：每日欺诈率走势、过离散校正控制限与核心审计指标](docs/portal_overview.png)
 
-总览页放了 4 张核心 KPI 卡片（交易笔数、笔数欺诈率、欺诈金额近似和超限日），下面按天画出欺诈率、7 日滚动均值、前 30 天加权基线（2.53%）以及交易量，右上角可以切换“过离散校正 / 经典二项 3σ / 前 30 日滑动”三种控制限。关闭“仅标异常日”开关时，常规交易日以中性小点单独绘制，仅真实超限日标为珊瑚红“超限异常点”，点位悬停提示完整包含相对日、交易笔数、欺诈笔数、欺诈率与欺诈金额近似。
+静态门户（[`portal/index.html`](portal/index.html)）首屏展示每日欺诈率控制图（可切换「过离散校正 / 经典二项 3σ / 前 30 日滑动」）、核心审计指标与异常日解读；其余视图覆盖维度拆解与结构分解、金额帕累托与邮箱设备、规则回测与容量决策。下面同时保留 Streamlit 其余页面与 Power BI 双页成品的详细截图。
 
 ## 结果速览
 
