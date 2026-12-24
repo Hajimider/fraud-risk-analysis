@@ -57,7 +57,7 @@ def test_hive_files_exist_and_ddl_partitioned_orc():
         assert table in ddl, f"DDL 缺少表定义: {table}"
 
 
-def test_hive_queries_partition_pruning_and_no_sqlite_syntax():
+def test_hive_queries_partition_pruning_and_no_postgres_syntax():
     query_files = [name for name in EXPECTED_HIVE_FILES if name.endswith(".hql") and not name.startswith("00_")]
     for fname in query_files:
         raw = (HIVE_DIR / fname).read_text(encoding="utf-8")
@@ -68,14 +68,16 @@ def test_hive_queries_partition_pruning_and_no_sqlite_syntax():
             f"{fname} 缺少 dt 分区裁剪条件"
         )
 
-        # 禁用 SQLite 专属语法
-        assert not re.search(r"\bAS\s+TEXT\b", sql_code, re.IGNORECASE), f"{fname} 含 SQLite AS TEXT 语法"
-        assert ":capacity_percent" not in sql_code, f"{fname} 含 SQLite 参数占位符 :capacity_percent"
+        # 禁用非 Hive（PostgreSQL/遗留方言）专属语法
+        assert not re.search(r"\bAS\s+TEXT\b", sql_code, re.IGNORECASE), f"{fname} 含非 Hive AS TEXT 语法"
+        assert ":capacity_percent" not in sql_code, f"{fname} 含非 Hive 参数占位符 :capacity_percent"
+        assert "%(capacity_percent)s" not in sql_code, f"{fname} 含 psycopg2 参数占位符 %(capacity_percent)s"
+        assert "::DOUBLE PRECISION" not in sql_code.upper(), f"{fname} 含 PostgreSQL ::DOUBLE PRECISION 语法"
         assert not re.search(r"\(\s*\w+\s+IS\s+NULL\s*\)\s*,", sql_code, re.IGNORECASE), (
-            f"{fname} 含 SQLite 布尔隐式转整数排序语法"
+            f"{fname} 含布尔隐式转整数排序语法"
         )
         assert not re.search(r'"(ProductCD|amount_band|rel_hour|p_email_group|email_match|DeviceType)"', sql_code), (
-            f"{fname} 含 SQLite 双引号标识符"
+            f"{fname} 含双引号标识符"
         )
 
 

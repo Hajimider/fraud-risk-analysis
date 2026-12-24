@@ -1,9 +1,8 @@
-import sqlite3
-
 import numpy as np
 import pandas as pd
 import pytest
 
+from fraud_da.db import connect_pg, fetch_dataframe, load_transactions_temp_table
 from fraud_da.rules import (
     MIN_RULE_N,
     daily_review,
@@ -168,11 +167,13 @@ def test_rank_daily_hits_daily_review_evaluate_queue_and_sql_policy_parity():
     assert by_rule.loc[by_rule.priority == 2, "n_test_2pct"].iloc[0] == 0
 
     policy = review_policy(queue)
-    with sqlite3.connect(":memory:") as conn:
-        test_df.to_sql("transactions", conn, index=False, if_exists="replace")
+    assert policy["sql_dialect"] == "PostgreSQL"
+    assert '"TransactionAmt" DESC NULLS LAST' in policy["sql"]
+    with connect_pg() as conn:
+        load_transactions_temp_table(conn, test_df)
         for cap in (0.02, 0.03, 0.05):
-            sql_out = pd.read_sql_query(
-                policy["sql"], conn, params={"capacity_percent": int(cap * 100)}
+            sql_out = fetch_dataframe(
+                conn, policy["sql"], params={"capacity_percent": int(cap * 100)}
             )
             py_out = daily_review(ranked, daily_n, cap).reset_index(drop=True)
             assert sql_out["TransactionID"].tolist() == py_out["TransactionID"].tolist(), cap

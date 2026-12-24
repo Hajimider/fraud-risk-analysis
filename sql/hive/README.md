@@ -1,6 +1,6 @@
 # Hive SQL 迁移包说明（`sql/hive/`）
 
-本目录将项目原有的 7 份 SQLite 本地聚合脚本（`sql/01–07*.sql`）迁移为标准 Hive 数仓分区 SQL，并新增 ODS/DWD/ADS 建表 DDL 及基于冻结策略的 11 条规则逐笔打标与按日审核队列截断脚本。
+本目录将项目原有的 7 份 PostgreSQL 分析聚合脚本（`sql/01–07*.sql`）迁移为标准 Hive 数仓分区 SQL，并新增 ODS/DWD/ADS 建表 DDL 及基于冻结策略的 11 条规则逐笔打标与按日审核队列截断脚本。
 
 > **口径说明**：全部 9 份 `.hql`（`00` DDL + `01~07` 监控归因 + `08` 11 条规则与按日容量截断队列）已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**）。所有脚本仍属离线回测与本地集群验证，非线上实时拦截；数值规则与优先级严格来自离线冻结产物 [`outputs/review_rule_policy.json`](../../outputs/review_rule_policy.json)（发现期 Block 0–3）。
 
@@ -18,16 +18,16 @@
 | `07_month_mix.hql` | `sql/07_month_mix.sql` | 30 天完整块（Block 0–5）对称 Kitagawa 拆解基础表与尾块（Block 6）隔离 |
 | `08_review_rule_scoring.hql` | `outputs/review_rule_policy.json` | 11 条冻结规则逐笔打标 + 按日审核容量（`${daily_cap_rate}`）`ROW_NUMBER()` 截断 |
 
-## SQLite vs Hive 核心语法差异
+## PostgreSQL vs Hive 核心语法差异
 
-| 维度 | SQLite（原脚本） | Hive SQL（迁移包） |
+| 维度 | PostgreSQL（`sql/01–07*.sql`） | Hive SQL（迁移包） |
 | :--- | :--- | :--- |
-| 类型转换 | `CAST("col" AS TEXT)` | `CAST(col AS STRING)`（Hive 无 `TEXT` 类型） |
-| 标识符引用 | 双引号 `"ProductCD"` | 统一蛇形小写列名 `product_cd`（无需双引号；保留字用反引号） |
-| 浮点除法 | `1.0 * frauds / NULLIF(n, 0)` | `CASE WHEN n = 0 THEN 0.0 ELSE CAST(frauds AS DOUBLE) / n END`（兼容低版本 Hive） |
-| `NULLS LAST` 排序 | `(col IS NULL), col` 布尔隐式转整数 | `CASE WHEN col IS NULL THEN 1 ELSE 0 END ASC, COALESCE(col, '') ASC` |
-| 容量上限取整 | `(daily_n * :capacity_percent + 99) / 100` | `CAST(CEIL(daily_tx_cnt * CAST('${daily_cap_rate}' AS DOUBLE)) AS BIGINT)` |
-| 分区裁剪 | 无分区（全表内存/本地扫描） | 全部查询强制携带 `WHERE dt BETWEEN '${start_dt}' AND '${end_dt}'` |
+| 类型转换 | `CAST("col" AS TEXT)` / `::DOUBLE PRECISION` | `CAST(col AS STRING)` / `CAST(col AS DOUBLE)`（Hive 无 `TEXT` 与 `::`） |
+| 标识符引用 | 双引号 `"ProductCD"`（大小写敏感） | 统一蛇形小写列名 `product_cd`（无需双引号；保留字用反引号） |
+| 浮点除法 | `frauds::DOUBLE PRECISION / NULLIF(n, 0)` | `CASE WHEN n = 0 THEN 0.0 ELSE CAST(frauds AS DOUBLE) / n END`（兼容低版本 Hive） |
+| `NULLS LAST` 排序 | `col COLLATE "C" ASC NULLS LAST` | `CASE WHEN col IS NULL THEN 1 ELSE 0 END ASC, COALESCE(col, '') ASC` |
+| 容量上限取整 | `(daily_n * %(capacity_percent)s + 99) / 100` | `CAST(CEIL(daily_tx_cnt * CAST('${daily_cap_rate}' AS DOUBLE)) AS BIGINT)` |
+| 分区裁剪 | `TEMP TABLE` 内存/会话表扫描 | 全部查询强制携带 `WHERE dt BETWEEN '${start_dt}' AND '${end_dt}'` |
 
 ## 大表倾斜调优要点
 

@@ -72,7 +72,7 @@ def align_daily(sql, model):
         or not daily.n.eq(daily.n_check).all()
         or not daily.frauds.eq(daily.frauds_check).all()
     ):
-        raise ValueError("SQLite 与 Python 的相对日、交易笔数或欺诈笔数不一致")
+        raise ValueError("PostgreSQL 与 Python 的相对日、交易笔数或欺诈笔数不一致")
     columns = [
         "rel_day", "n", "frauds", "rate", "fraud_amount", "rolling7",
         "in_baseline", "baseline_rate", "sigma_z", "rolling_sigma_z",

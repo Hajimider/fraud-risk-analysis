@@ -1,18 +1,18 @@
--- 产品维度交易量、欺诈率与金额
+-- 产品维度交易量、欺诈率与金额（PostgreSQL）
 WITH product_totals AS (
     SELECT
-        ProductCD,
+        "ProductCD",
         COUNT(*) AS transactions,
-        SUM(isFraud) AS frauds,
-        SUM(fraud_amount) AS fraud_amount
+        SUM("isFraud")::BIGINT AS frauds,
+        SUM(fraud_amount::NUMERIC)::DOUBLE PRECISION AS fraud_amount
     FROM transactions
-    GROUP BY ProductCD
+    GROUP BY "ProductCD"
 )
 SELECT
-    ProductCD,
+    "ProductCD",
     transactions,
     frauds,
-    1.0 * frauds / NULLIF(transactions, 0) AS fraud_rate,
+    frauds::DOUBLE PRECISION / NULLIF(transactions, 0) AS fraud_rate,
     fraud_amount
 FROM product_totals
-ORDER BY fraud_amount DESC;
+ORDER BY fraud_amount DESC NULLS LAST, "ProductCD" COLLATE "C" ASC NULLS LAST;

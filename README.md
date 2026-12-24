@@ -10,8 +10,8 @@
 [![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-v2%20Lakehouse-38BDF8?logo=apache&logoColor=white)](sql/iceberg/README.md)
 [![Power BI](https://img.shields.io/badge/Power%20BI-Dual--Page%20PBIP-F2C811?logo=powerbi&logoColor=111827)](powerbi/README.md)
 [![Linux](https://img.shields.io/badge/Linux-Batch%20Schedule-FCC624?logo=linux&logoColor=111827)](scripts/run_daily_rules.sh)
-[![SQLite](https://img.shields.io/badge/SQLite-CI%20%2F%20%E9%9B%B6%E4%BE%9D%E8%B5%96%E5%A4%8D%E7%8E%B0-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-43%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2F%20COPY%20%2B%20TEMP%20TABLE-4169E1?logo=postgresql&logoColor=white)](sql/01_kpi_overview.sql)
+[![Pytest](https://img.shields.io/badge/Pytest-45%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [在线看板](https://fraud-risk-analysis.streamlit.app/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
@@ -22,7 +22,7 @@
 
 人工复核每日处理容量有限。若仅按欺诈率筛选单条规则，易将大量小额交易纳入队列，占用人力却难以覆盖高额损失；若在同一时间段内同步筛选与评估规则，样本内表现通常高于后续时段。
 
-本项目用 590,540 笔 IEEE-CIS 公开交易把这套链路完整跑了一遍：前端看板直读脱敏 ADS 汇总表，SQLite 仅作零依赖本地 / CI 口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时只裁 15 个字段，过 Schema 和 SHA-256 血缘校验后执行 7 条聚合查询；日监控拿前 30 天当基线算过离散校正 p-控制图；11 个业务维度补了 Cramér's V、BH-FDR 和 Wilson 95% 区间，再按产品层排查缺失混杂。时间变化只比 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）放在回测末段一起算。
+本项目用 590,540 笔 IEEE-CIS 公开交易把这套链路完整跑了一遍：前端看板直读脱敏 ADS 汇总表（仅浏览静态结果无需连接数据库）；关系型分析与策略导出引擎基于 PostgreSQL，明细通过分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时只裁 15 个字段，过 Schema 和 SHA-256 血缘校验后执行 7 条聚合查询；日监控拿前 30 天当基线算过离散校正 p-控制图；11 个业务维度补了 Cramér's V、BH-FDR 和 Wilson 95% 区间，再按产品层排查缺失混杂。时间变化只比 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）放在回测末段一起算。
 
 ![IEEE-CIS 交易风险分析看板总览：浅云蓝与纯白亮色主题、每日欺诈率走势与过离散校正控制限](docs/dashboard_overview.png)
 
@@ -49,14 +49,14 @@
 
 ## 快速运行
 
-仓库已附带脱敏聚合 CSV、`summary.json`、`run_metadata.json` 和 `review_rule_policy.json`（均不含 `TransactionID`），安装依赖后可直接启动看板（`requirements.txt` 末尾的 `matplotlib`、`jupyter`、`nbconvert` 仅用于执行 Notebook，已在 `pyproject.toml` 声明为可选依赖 `[project.optional-dependencies].notebook`）：
+仓库已附带脱敏聚合 CSV、`summary.json`、`run_metadata.json` 和 `review_rule_policy.json`（均不含 `TransactionID`），安装依赖后可直接启动看板，**仅浏览静态 `outputs/` 看板无需连接 PostgreSQL**（`requirements.txt` 末尾的 `matplotlib`、`jupyter`、`nbconvert` 仅用于执行 Notebook，已在 `pyproject.toml` 声明为可选依赖 `[project.optional-dependencies].notebook`）：
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m streamlit run dashboard.py
 ```
 
-没有 Kaggle 原始数据时，可使用 `--demo` 参数生成可复现的合成交易流并执行完整分析链路（默认输出至 `outputs_demo/`，不覆盖真实结果）：
+如需本地重跑分析流程（含 `--demo` 与 `pytest`），请先准备 PostgreSQL 实例，复制 `.env.example` 为 `.env` 并配置 `DATABASE_URL`（示例：`DATABASE_URL=postgresql://postgres:your_password@127.0.0.1:5432/fraud_risk`）。没有 Kaggle 原始数据时，可使用 `--demo` 参数生成可复现的合成交易流并执行完整分析链路（默认输出至 `outputs_demo/`，不覆盖真实结果）：
 
 ```powershell
 python run_analysis.py --demo
@@ -71,7 +71,7 @@ python run_analysis.py --demo
 
 **1. 准备数据与重跑主流程**
 
-从 [Kaggle IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) 下载数据集放进 `data/ieee/`（支持 `train_transaction.csv` + `train_identity.csv` 或预合并 `transactions.parquet`）。路径可通过 `--data-dir` 或 `.env` 中的 `IEEE_DATA_DIR` 指定：
+从 [Kaggle IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) 下载数据集放进 `data/ieee/`（支持 `train_transaction.csv` + `train_identity.csv` 或预合并 `transactions.parquet`）。路径与数据库连接可通过 `--data-dir` 或 `.env` 中的 `IEEE_DATA_DIR`、`DATABASE_URL` 指定（`DATABASE_URL` 也可直接通过环境变量传入，如 `DATABASE_URL=postgresql://postgres:your_password@127.0.0.1:5432/fraud_risk`）：
 
 ```powershell
 python run_analysis.py
@@ -87,7 +87,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-43 项 Pytest 测试（含 `tests/test_hive_powerbi_ops.py` 5 项校验）覆盖字段派生、Schema 校验与 `--demo` 合成流、SQLite 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 SQLite 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数、6 页 Streamlit 看板渲染，以及 Hive SQL / Power BI / Linux 批处理脚本一致性校验。
+45 项 Pytest 测试（含 `tests/test_hive_powerbi_ops.py` 5 项校验，CI 通过 `postgres:16-alpine` service 容器运行）覆盖字段派生、Schema 校验与 `--demo` 合成流、PostgreSQL 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、`DATABASE_URL` 配置校验、`COPY FROM STDIN` 空值/引号/数值类型边界、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 PostgreSQL 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数、6 页 Streamlit 看板渲染，以及 Hive SQL / Power BI / Linux 批处理脚本一致性校验。
 
 </details>
 
@@ -136,8 +136,8 @@ IEEE-CIS 原始表（590,540 笔，裁剪读取 15 列；或 --demo 合成流）
 │   └── 交易/身份表按 TransactionID 一对一左连接（匹配 144,233 笔，24.42%，孤立行 0）；Schema 校验 + SHA-256 血缘
 ├── 字段归并与派生（fraud_da/transform.py）
 │   └── 付款/收款邮箱 Top 10 词表仅在 Block 0–3 拟合，防止回测期信息泄漏
-├── SQLite 聚合层（sql/01–07 + fraud_da/db.py）
-│   └── 明细写入临时 SQLite 库，执行 7 条聚合 SQL，与 Python 统计逐列校验对齐
+├── PostgreSQL 聚合层（sql/01–07 + fraud_da/db.py）
+│   └── 明细经分块 COPY FROM STDIN 写入会话级 TEMP TABLE，执行 7 条聚合 SQL，与 Python 统计逐列校验对齐
 ├── 时间块切分（30 天一块：Block 0–5 完整块 + Block 6 尾块 2 天）
 │   ├── 归因拆解 ──> 仅用完整块 Block 0–5 做对称 Kitagawa 拆解与连续轨迹，尾块单独披露
 │   ├── Block 0–3（发现期，120 天）──> 筛选 n ≥ 500 且 Lift ≥ 2 的 36 条规则，向量化贪心冻结 11 条队列（边际 n ≥ 500 且边际 Lift ≥ 2.0）
@@ -148,28 +148,28 @@ IEEE-CIS 原始表（590,540 笔，裁剪读取 15 列；或 --demo 合成流）
 
 ### SQL 汇总示例
 
-`sql/01_kpi_overview.sql` 至 `sql/07_month_mix.sql` 使用标准 SQLite CTE 和窗口函数，测试里逐列核对它们和 Python 计算结果的一致性。
+`sql/01_kpi_overview.sql` 至 `sql/07_month_mix.sql` 使用标准 PostgreSQL CTE 和窗口函数（显式 `DESC NULLS LAST`、`COLLATE "C"` 与 `NUMERIC` 精确聚合），测试中逐列核对与 Python 计算结果的一致性。真实 590,540 笔数据重跑后，14 份 CSV 与 `summary.json` 全部实现数值零漂移；导出的 PostgreSQL 复核策略（`outputs/review_rule_policy.json`，显式 `DESC NULLS LAST` 与 `%(capacity_percent)s` 参数化）在 2%（3,551 笔）、3%（5,311 笔）、5%（8,827 笔）容量下实跑，与 Python 回测的逐笔 `TransactionID`、顺序、优先级与队列位置 100% 一致。
 
 按产品线聚合笔数欺诈率与近似损失（摘自 [`sql/03_dimension_breakdown.sql`](sql/03_dimension_breakdown.sql)）：
 
 ```sql
 WITH product_totals AS (
     SELECT
-        ProductCD,
+        "ProductCD",
         COUNT(*) AS transactions,
-        SUM(isFraud) AS frauds,
-        SUM(fraud_amount) AS fraud_amount
+        SUM("isFraud")::BIGINT AS frauds,
+        SUM(fraud_amount::NUMERIC)::DOUBLE PRECISION AS fraud_amount
     FROM transactions
-    GROUP BY ProductCD
+    GROUP BY "ProductCD"
 )
 SELECT
-    ProductCD,
+    "ProductCD",
     transactions,
     frauds,
-    1.0 * frauds / NULLIF(transactions, 0) AS fraud_rate,
+    frauds::DOUBLE PRECISION / NULLIF(transactions, 0) AS fraud_rate,
     fraud_amount
 FROM product_totals
-ORDER BY fraud_amount DESC;
+ORDER BY fraud_amount DESC NULLS LAST, "ProductCD" COLLATE "C" ASC NULLS LAST;
 ```
 
 按“产品 × 卡类型 × 金额段”窗口累计计算损失帕累托占比（摘自 [`sql/06_loss_pareto.sql`](sql/06_loss_pareto.sql)）：
@@ -177,48 +177,48 @@ ORDER BY fraud_amount DESC;
 ```sql
 WITH grouped AS (
     SELECT
-        ProductCD,
+        "ProductCD",
         card6,
         amount_band,
         COUNT(*) AS n,
-        SUM(fraud_amount) AS loss
+        SUM(fraud_amount::NUMERIC)::DOUBLE PRECISION AS loss
     FROM transactions
-    GROUP BY ProductCD, card6, amount_band
+    GROUP BY "ProductCD", card6, amount_band
 ),
 ranked AS (
     SELECT
         *,
-        SUM(loss) OVER (
+        SUM(loss::NUMERIC) OVER (
             ORDER BY
-                loss DESC,
-                (ProductCD IS NULL), ProductCD,
-                (card6 IS NULL), card6,
-                (amount_band IS NULL), amount_band
+                loss DESC NULLS LAST,
+                "ProductCD" COLLATE "C" ASC NULLS LAST,
+                card6 COLLATE "C" ASC NULLS LAST,
+                amount_band COLLATE "C" ASC NULLS LAST
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        ) AS cumulative_loss
+        )::DOUBLE PRECISION AS cumulative_loss
     FROM grouped
 )
 SELECT
-    ProductCD,
+    "ProductCD",
     card6,
     amount_band,
     n,
     loss,
-    1.0 * cumulative_loss / NULLIF(SUM(loss) OVER (), 0) AS cumulative_loss_share,
-    1.0 * SUM(n) OVER (
+    cumulative_loss::DOUBLE PRECISION / NULLIF(SUM(loss::NUMERIC) OVER ()::DOUBLE PRECISION, 0) AS cumulative_loss_share,
+    SUM(n) OVER (
         ORDER BY
-            loss DESC,
-            (ProductCD IS NULL), ProductCD,
-            (card6 IS NULL), card6,
-            (amount_band IS NULL), amount_band
+            loss DESC NULLS LAST,
+            "ProductCD" COLLATE "C" ASC NULLS LAST,
+            card6 COLLATE "C" ASC NULLS LAST,
+            amount_band COLLATE "C" ASC NULLS LAST
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-    ) / NULLIF(SUM(n) OVER (), 0) AS cumulative_transaction_share
+    )::DOUBLE PRECISION / NULLIF(SUM(n) OVER (), 0) AS cumulative_transaction_share
 FROM ranked
 ORDER BY
-    loss DESC,
-    (ProductCD IS NULL), ProductCD,
-    (card6 IS NULL), card6,
-    (amount_band IS NULL), amount_band;
+    loss DESC NULLS LAST,
+    "ProductCD" COLLATE "C" ASC NULLS LAST,
+    card6 COLLATE "C" ASC NULLS LAST,
+    amount_band COLLATE "C" ASC NULLS LAST;
 ```
 
 ## 核心发现与数据明细
@@ -347,7 +347,7 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 ## 工程化扩展（离线迁移与交付）
 
-本项目在单机 Python/SQLite/Streamlit 分析闭环之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
+本项目在 Python/PostgreSQL/Streamlit 分析闭环之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
 
 - **双视角项目定位**：同一套脱敏口径同时服务**数分监控归因视角**（Laney 过离散控制图、11 维 Cramér's V、W/非 W 混杂分层、对称 Kitagawa 拆解）与**风控规则回测视角**（发现期冻结 11 条优先级队列、Block 4–6 按日 2%/3%/5% 容量截断、跨期精确率衰减）。
 - **Hive SQL 迁移与规则打标（[`sql/hive/`](sql/hive/README.md)）**：包含 ODS/DWD/ADS 分区表 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合迁移脚本（分区裁剪、30 日滚动基线、Kitagawa 拆解与防倾斜参数），以及严格对齐 `outputs/review_rule_policy.json` 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)（逐笔打标 + `${daily_cap_rate}` 按日 `ROW_NUMBER()` 截断队列）。全部 9 份 `.hql` 已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**），仍属离线回测与本地集群验证，非线上实时拦截。
@@ -377,21 +377,21 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 ```text
 fraud-risk-analysis/
-├── .github/workflows/ci.yml  # GitHub Actions 自动化检查（Ruff + Pytest + --demo）
+├── .github/workflows/ci.yml  # GitHub Actions 自动化检查（postgres:16-alpine + Ruff + Pytest + --demo）
 ├── .streamlit/               # 亮色风控看板主题配置
 ├── fraud_da/
 │   ├── config.py             # 15 列白名单与数据路径
 │   ├── load.py               # Parquet / CSV 按列裁剪、Schema 校验与 SHA-256 血缘
 │   ├── demo.py               # 可复现合成交易流生成器（--demo）
 │   ├── transform.py          # 相对时间拆解与 Block 0–3 邮箱词表隔离归并
-│   ├── db.py                 # SQLite 建表与 SQL 执行器
+│   ├── db.py                 # PostgreSQL 连接、TEMP TABLE 与分块 COPY FROM STDIN 执行器
 │   ├── monitoring.py         # 基线 p'/过离散校正、经典 3σ 与前 30 日滑动控制限
 │   ├── breakdown.py          # 11 维 Cramér's V、W/非 W 分层检查、帕累托与对称 Kitagawa 拆解
 │   ├── rules.py              # 向量化规则匹配、发现期冻结队列、按日容量回测与策略导出
 │   ├── stats.py              # 控制限、Wilson 95% 区间与 BH-FDR 校正
 │   ├── dashboard_utils.py    # 看板点位图层、脱敏 AI 报告构造、筛选阈值、帕累托展示与规则排序辅助
 │   └── ai_assistant.py       # 受约束的 AI 解读与离线摘要
-├── sql/                      # 01–07 SQLite 聚合查询脚本
+├── sql/                      # 01–07 PostgreSQL 聚合查询脚本
 │   ├── hive/                 # Hive 分区 DDL、01–07 迁移脚本与 08 冻结规则打标队列
 │   └── iceberg/              # Spark 4.3.0 + Iceberg v2 Lakehouse 演示脚本与实跑说明
 ├── powerbi/                  # Power BI 双页 PBIP 工程 (fraud_risk.pbip)、Power Query M 与 DAX 度量值

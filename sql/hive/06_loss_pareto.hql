@@ -2,8 +2,8 @@
 -- 06_loss_pareto.hql
 -- 迁移自: sql/06_loss_pareto.sql
 -- 功能: 按 ProductCD x card6 x amount_band 汇总近似欺诈金额，计算帕累托累计损失与交易占比
--- 语法差异: SQLite 的 (col IS NULL) 布尔排序在 Hive 中不支持直接作 ORDER BY 键，
---           必须显式改写为 CASE WHEN col IS NULL THEN 1 ELSE 0 END, col 实现 NULLS LAST
+-- 语法差异: PostgreSQL 的 NULLS LAST / COLLATE "C" 排序在低版本 Hive 中需显式改写，
+--           此处改写为 CASE WHEN col IS NULL THEN 1 ELSE 0 END, col 实现 NULLS LAST
 -- 调优: 聚合后组合数仅百级（远小于明细表），全局窗口开窗成本极低；
 --       聚合阶段开启 map-side 预聚合应对 W + debit 组合热点倾斜
 -- =============================================================================

@@ -235,7 +235,7 @@ def review_policy(queue: list[dict]) -> dict:
         })
     priority_case = (
         "CASE " + " ".join(f'WHEN {rule["where_sql"]} THEN {rule["priority"]}' for rule in rules)
-        + " END" if rules else "NULL"
+        + " END" if rules else "CAST(NULL AS INTEGER)"
     )
     sql = f"""WITH batch AS (
   SELECT *, COUNT(*) OVER (PARTITION BY rel_day) AS daily_n,
@@ -243,20 +243,22 @@ def review_policy(queue: list[dict]) -> dict:
   FROM transactions WHERE block_30d >= {DISCOVERY_BLOCKS}
 ), ranked AS (
   SELECT *, ROW_NUMBER() OVER (
-    PARTITION BY rel_day ORDER BY priority, TransactionAmt DESC, TransactionID
+    PARTITION BY rel_day
+    ORDER BY priority ASC, "TransactionAmt" DESC NULLS LAST, "TransactionID" ASC
   ) AS queue_position
   FROM batch WHERE priority IS NOT NULL
 )
-SELECT TransactionID, rel_day, priority, queue_position
-FROM ranked WHERE queue_position <= (daily_n * :capacity_percent + 99) / 100
-ORDER BY rel_day, queue_position;"""
+SELECT "TransactionID", rel_day, priority, queue_position
+FROM ranked WHERE queue_position <= (daily_n * %(capacity_percent)s + 99) / 100
+ORDER BY rel_day ASC, queue_position ASC;"""
     return {
         "version": 1, "discovery_blocks": list(range(DISCOVERY_BLOCKS)),
         "test_block_minimum": DISCOVERY_BLOCKS, "capacity_rates": list(CAPACITIES),
         "capacity_limit": "ceil(daily_transaction_count * capacity_rate)",
         "ranking": ["priority ASC", "TransactionAmt DESC NULLS LAST", "TransactionID ASC"],
-        "rules": rules, "sql_dialect": "SQLite",
+        "rules": rules, "sql_dialect": "PostgreSQL",
         "sql_parameters": {"capacity_percent": [int(cap * 100) for cap in CAPACITIES]},
+        "sql_parameter_style": "psycopg2 pyformat (%(capacity_percent)s)",
         "sql_input": "transactions（由 fraud_da.transform.transform 派生后的同口径交易表）",
         "sql": sql,
     }

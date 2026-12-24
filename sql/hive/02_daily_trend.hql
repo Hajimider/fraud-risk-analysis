@@ -30,7 +30,7 @@ SELECT
         ELSE CAST(frauds AS DOUBLE) / transactions
     END                                                AS fraud_rate,
     fraud_amount,
-    -- 7 日滚动平均欺诈率（对齐 SQLite 02_daily_trend.sql）
+    -- 7 日滚动平均欺诈率（对齐 PostgreSQL 02_daily_trend.sql）
     AVG(
         CASE
             WHEN transactions = 0 THEN 0.0
