@@ -502,318 +502,381 @@ def load_portal_data(outputs_dir: Path) -> dict[str, Any]:
 
 CSS_TEXT = """
 :root {
-  --sidebar-bg: #0F172A;
-  --sidebar-border: #1E293B;
-  --sidebar-text: #CBD5E1;
-  --sidebar-muted: #94A3B8;
-  --canvas-bg: #F2F6FA;
-  --card-bg: #FFFFFF;
-  --card-border: #DCE6F1;
-  --text-main: #0F172A;
-  --text-sub: #475569;
-  --text-muted: #64748B;
-  --blue: #2563EB;
-  --blue-soft: #EFF6FF;
-  --coral: #E11D48;
-  --coral-soft: #FFF1F2;
-  --emerald: #059669;
-  --emerald-soft: #ECFDF5;
+  --canvas-bg: #EEF1F5;
+  --surface: #FFFFFF;
+  --surface-subtle: #F8FAFC;
+  --border: #D8DEE6;
+  --border-light: #E5E9F0;
+  --ink: #0F172A;
+  --ink-sub: #334155;
+  --ink-muted: #64748B;
+  --ink-faint: #94A3B8;
+  --indigo: #4338CA;
+  --indigo-hover: #3730A3;
+  --indigo-soft: #EEF2FF;
+  --indigo-mid: #6366F1;
+  --indigo-pale: #C7D2FE;
+  --crimson: #E11D48;
+  --crimson-soft: #FFF1F2;
+  --crimson-border: #FECDD3;
+  --teal: #0D9488;
+  --teal-soft: #F0FDFA;
   --amber: #D97706;
   --amber-soft: #FFFBEB;
+  --slate: #64748B;
+  --slate-soft: #F1F5F9;
+  --radius: 6px;
+  --radius-sm: 4px;
   --font-sans: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
     system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, ui-monospace, 'SFMono-Regular',
+    monospace;
 }
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
   padding: 0;
   background: var(--canvas-bg);
-  color: var(--text-main);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
 }
-.num { font-variant-numeric: tabular-nums; }
-.app-shell {
-  display: flex;
-  min-height: 100vh;
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
-.sidebar {
-  width: 256px;
-  flex-shrink: 0;
-  background: var(--sidebar-bg);
-  color: var(--sidebar-text);
-  display: flex;
-  flex-direction: column;
-  padding: 20px 16px;
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dual-layer pure white sticky header */
+.radar-header {
   position: sticky;
   top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  border-right: 1px solid var(--sidebar-border);
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.header-top {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-light);
 }
 .brand {
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--sidebar-border);
-}
-.brand-badge {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #60A5FA;
-  background: rgba(37, 99, 235, 0.16);
-  padding: 3px 8px;
-  border-radius: 999px;
-  margin-bottom: 10px;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: block;
+}
+.brand-word {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.brand-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
 }
 .brand-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #F8FAFC;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-}
-.brand-sub {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--sidebar-muted);
-}
-.nav-label {
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #64748B;
-  margin: 4px 8px 8px;
+  color: var(--ink-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.nav-list {
+.header-chips {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 18px;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-indigo { background: var(--indigo); }
+.dot-slate { background: var(--slate); }
+.dot-teal { background: var(--teal); }
+.dot-crimson { background: var(--crimson); }
+
+.header-nav-bar {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 42px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+}
+.tab-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
 .nav-btn {
   appearance: none;
   border: none;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--sidebar-text);
-  font-family: inherit;
-  font-size: 13px;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   font-weight: 500;
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 0 12px;
+  margin-bottom: -1px;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  transition: background 0.15s ease, color 0.15s ease;
-  border-left: 3px solid transparent;
+  gap: 7px;
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 .nav-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #FFFFFF;
+  color: var(--ink);
+  background: var(--surface-subtle);
 }
 .nav-btn.active {
-  background: rgba(37, 99, 235, 0.22);
-  color: #FFFFFF;
+  color: var(--indigo);
   font-weight: 600;
-  border-left-color: #3B82F6;
+  border-bottom-color: var(--indigo);
+  background: transparent;
 }
 .nav-idx {
-  font-size: 11px;
-  color: #64748B;
-  font-variant-numeric: tabular-nums;
-}
-.nav-btn.active .nav-idx { color: #93C5FD; }
-.side-card {
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  border-radius: 9px;
-  padding: 12px;
-  margin-top: auto;
-  font-size: 11.5px;
-}
-.side-card-title {
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
   font-weight: 600;
-  color: #E2E8F0;
-  margin: 0 0 8px;
 }
-.side-kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-  border-bottom: 1px dashed rgba(148, 163, 184, 0.14);
-}
-.side-kv:last-child { border-bottom: none; }
-.side-k { color: #94A3B8; white-space: nowrap; }
-.side-v {
-  color: #F1F5F9;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.side-foot {
-  margin-top: 12px;
+.nav-btn.active .nav-idx { color: var(--indigo); }
+.nav-scope {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
   font-size: 11px;
-  color: #64748B;
-  line-height: 1.5;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.main {
-  flex: 1;
-  min-width: 0;
-  padding: 22px 26px 36px;
-  max-width: 1480px;
+
+/* Main workspace & Swiss 12-col grid */
+.workspace {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 24px 44px;
 }
 .cdn-banner {
   display: none;
-  background: var(--coral-soft);
-  border: 1px solid #FECDD3;
+  background: var(--crimson-soft);
+  border: 1px solid var(--crimson-border);
   color: #9F1239;
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
   margin-bottom: 16px;
   font-size: 12.5px;
 }
 .view-section { display: none; }
 .view-section.active { display: block; }
-.page-head {
+
+.page-bar {
   display: flex;
-  justify-content: space-between;
   align-items: flex-end;
+  justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--card-border);
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--border);
+}
+.page-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--indigo);
+  margin-bottom: 2px;
 }
 .page-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text-main);
+  color: var(--ink);
+  line-height: 1.25;
 }
 .page-sub {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--text-sub);
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.page-meta {
-  font-size: 12px;
-  color: var(--text-muted);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  padding: 5px 11px;
-  border-radius: 999px;
+.page-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-sub);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
-.kpi-grid-6 {
+
+.swiss-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+  align-items: stretch;
 }
-.kpi-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+.swiss-grid:last-child { margin-bottom: 0; }
+.span-12 { grid-column: span 12; min-width: 0; }
+.span-8 { grid-column: span 8; min-width: 0; }
+.span-7 { grid-column: span 7; min-width: 0; }
+.span-6 { grid-column: span 6; min-width: 0; }
+.span-5 { grid-column: span 5; min-width: 0; }
+.span-4 { grid-column: span 4; min-width: 0; }
+
+.side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
-.kpi-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 13px 15px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-  position: relative;
-  overflow: hidden;
-}
-.kpi-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  height: 3px;
-  background: var(--accent, var(--blue));
-}
-.kpi-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 6px;
-}
-.kpi-value {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.kpi-foot {
-  margin-top: 6px;
-  font-size: 11.5px;
-  color: var(--text-sub);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.grid-2-wide {
-  display: grid;
-  grid-template-columns: 1.05fr 1.25fr;
-  gap: 16px;
-  margin-bottom: 16px;
-}
+
 .card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 16px 18px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
-  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  min-width: 0;
 }
-.grid-2 .card, .grid-2-wide .card { margin-bottom: 0; }
+.card-tight {
+  padding: 0;
+  overflow: hidden;
+}
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
+.card-head-flush {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 0;
+}
 .card-title {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 650;
-  color: var(--text-main);
+  color: var(--ink);
   line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 .card-sub {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Precision hairline KPI ledger (replaces bulky equal rounded boxes) */
+.ledger-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border-light);
+}
+.ledger-cell {
+  background: var(--surface);
+  padding: 11px 13px;
+  min-width: 0;
+}
+.ledger-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ledger-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  flex-shrink: 0;
+  background: var(--accent, var(--indigo));
+}
+.ledger-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.ledger-foot {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Controls */
 .controls {
   display: flex;
   align-items: center;
@@ -822,205 +885,377 @@ html, body {
 }
 .seg-group {
   display: inline-flex;
-  background: #F1F5F9;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  background: var(--slate-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   padding: 2px;
-  gap: 2px;
+  gap: 1px;
 }
 .seg-btn {
   appearance: none;
   border: none;
   background: transparent;
-  color: #475569;
-  font-family: inherit;
-  font-size: 12px;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 4px 9px;
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.14s ease;
   white-space: nowrap;
 }
-.seg-btn:hover { color: #0F172A; }
+.seg-btn:hover { color: var(--ink); }
 .seg-btn.active {
-  background: #FFFFFF;
-  color: var(--blue);
+  background: var(--surface);
+  color: var(--indigo);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 .select-ctl, .search-ctl {
-  font-family: inherit;
-  font-size: 12.5px;
-  color: var(--text-main);
-  background: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  border-radius: 7px;
-  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
   outline: none;
+  height: 28px;
 }
 .select-ctl:focus, .search-ctl:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.12);
 }
 .check-ctl {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
-  color: var(--text-sub);
+  height: 28px;
+  font-size: 11.5px;
+  color: var(--ink-sub);
   cursor: pointer;
   user-select: none;
-  padding: 4px 8px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 7px;
+  padding: 0 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
-.chart-box { width: 100%; height: 370px; }
+.check-ctl input {
+  accent-color: var(--indigo);
+  margin: 0;
+}
+
+/* Charts */
+.chart-box-ctrl { width: 100%; height: 396px; }
+.chart-box-vol { width: 100%; height: 286px; }
+.chart-box-std { width: 100%; height: 372px; }
 .chart-box-tall { width: 100%; height: 420px; }
-.chart-box-sm { width: 100%; height: 320px; }
-.chart-box-hm { width: 100%; height: 440px; }
+.chart-box-par { width: 100%; height: 390px; }
+.chart-box-hm { width: 100%; height: 430px; }
+.chart-box-cap { width: 100%; height: 342px; }
+.chart-box-gain { width: 100%; height: 270px; }
+.chart-box-scatter { width: 100%; height: 440px; }
+
 .stat-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 9px 12px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: var(--text-sub);
-  font-variant-numeric: tabular-nums;
+  gap: 14px;
+  padding: 7px 11px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: var(--ink-sub);
 }
-.stat-strip strong { color: var(--text-main); }
+.stat-strip strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Badges & pills */
 .pill {
   display: inline-block;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  border: 1px solid transparent;
 }
-.pill-blue { background: var(--blue-soft); color: #1D4ED8; }
-.pill-coral { background: var(--coral-soft); color: #BE123C; }
-.pill-emerald { background: var(--emerald-soft); color: #047857; }
-.pill-amber { background: var(--amber-soft); color: #B45309; }
-.pill-slate { background: #F1F5F9; color: #475569; }
+.pill-indigo {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+  border-color: #C7D2FE;
+}
+.pill-crimson {
+  background: var(--crimson-soft);
+  color: #BE123C;
+  border-color: #FECDD3;
+}
+.pill-teal {
+  background: var(--teal-soft);
+  color: #0F766E;
+  border-color: #99F6E4;
+}
+.pill-amber {
+  background: var(--amber-soft);
+  color: #B45309;
+  border-color: #FDE68A;
+}
+.pill-slate {
+  background: var(--slate-soft);
+  color: #475569;
+  border-color: var(--border);
+}
+
+/* Mini key-value audit list & progress bars */
+.kv-list {
+  padding: 4px 14px 10px;
+}
+.kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border-light);
+  font-size: 12px;
+}
+.kv-row:last-child { border-bottom: none; }
+.kv-k { color: var(--ink-muted); white-space: nowrap; }
+.kv-v {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-list {
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.top-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.top-item-name {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-item-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-sub);
+  white-space: nowrap;
+}
+.bar-track {
+  width: 100%;
+  height: 4px;
+  background: var(--border-light);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--indigo);
+  border-radius: 2px;
+}
+
+.side-note {
+  padding: 9px 14px 12px;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface-subtle);
+  font-size: 11.5px;
+  color: var(--ink-sub);
+  line-height: 1.55;
+}
+.side-note strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+/* Data tables */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+.table-wrap-flush {
+  border: none;
+  border-radius: 0;
+}
+.table-scroll {
+  max-height: 440px;
+  overflow-y: auto;
 }
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 table.data-table th {
-  background: #F8FAFC;
-  color: #334155;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-size: 11px;
   font-weight: 600;
   text-align: left;
-  padding: 9px 11px;
-  border-bottom: 1px solid #E2E8F0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 table.data-table th.r, table.data-table td.r { text-align: right; }
 table.data-table td {
-  padding: 8px 11px;
-  border-bottom: 1px solid #EEF2F6;
-  color: #1E293B;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--ink-sub);
   white-space: nowrap;
 }
 table.data-table tbody tr:last-child td { border-bottom: none; }
-table.data-table tbody tr:hover td { background: #F8FBFF; }
+table.data-table tbody tr:hover td { background: #F5F7FB; }
+table.data-table tbody tr.row-active td {
+  background: var(--indigo-soft);
+  color: var(--ink);
+}
+table.data-table td.strong-ink {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .callout {
-  background: #F8FAFC;
-  border-left: 3px solid var(--blue);
-  border-radius: 0 8px 8px 0;
-  padding: 10px 14px;
-  font-size: 12.5px;
-  color: #334155;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--indigo);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 9px 13px;
+  font-size: 12px;
+  color: var(--ink-sub);
   margin-top: 10px;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
 }
-.callout strong { color: #0F172A; }
-@media (max-width: 1280px) {
-  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid-2, .grid-2-wide { grid-template-columns: 1fr; }
+.callout strong { color: var(--ink); }
+
+.radar-footer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
 }
-@media (max-width: 900px) {
-  .app-shell { flex-direction: column; }
-  .sidebar {
-    width: 100%;
-    height: auto;
-    position: static;
-    padding: 14px 16px;
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .span-8, .span-7, .span-6, .span-5, .span-4 { grid-column: span 12; }
+  .header-chips { display: none; }
+}
+@media (max-width: 768px) {
+  .header-top, .header-nav-bar, .workspace, .radar-footer {
+    padding-left: 14px;
+    padding-right: 14px;
   }
-  .nav-list { flex-direction: row; flex-wrap: wrap; }
-  .side-card, .side-foot { display: none; }
-  .main { padding: 16px; }
-  .kpi-grid-6, .kpi-grid-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .nav-scope { display: none; }
+  .ledger-grid-2 { grid-template-columns: 1fr; }
 }
 """
 
 
 HTML_BODY = """
-<div class="app-shell">
-  <aside class="sidebar">
+<header class="radar-header">
+  <div class="header-top">
     <div class="brand">
-      <div class="brand-badge">IEEE-CIS · 静态风控门户</div>
-      <h1 class="brand-title">交易欺诈风险监控台</h1>
-      <p class="brand-sub">统计过程控制 · 维度拆解 · 规则回测</p>
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect width="28" height="28" rx="6" fill="#4338CA" />
+        <circle cx="14" cy="14" r="8" fill="none" stroke="#C7D2FE" stroke-width="1.3"
+                stroke-opacity="0.65" />
+        <circle cx="14" cy="14" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" />
+        <line x1="14" y1="4.5" x2="14" y2="23.5" stroke="#C7D2FE" stroke-width="1"
+              stroke-opacity="0.45" />
+        <line x1="4.5" y1="14" x2="23.5" y2="14" stroke="#C7D2FE" stroke-width="1"
+              stroke-opacity="0.45" />
+        <line x1="14" y1="14" x2="20" y2="8.5" stroke="#FFFFFF" stroke-width="1.6"
+              stroke-linecap="round" />
+        <circle cx="20" cy="8.5" r="2.2" fill="#FB7185" />
+      </svg>
+      <span class="brand-word">RADAR</span>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <h1 class="brand-title">IEEE-CIS 交易风控审计台</h1>
     </div>
-
-    <div class="nav-label">分析视图</div>
-    <nav class="nav-list" id="main-nav">
+    <div class="header-chips">
+      <span class="chip" id="chip-txns">
+        <span class="chip-dot dot-indigo"></span>590,540 txns
+      </span>
+      <span class="chip">
+        <span class="chip-dot dot-slate"></span>Block 0–6
+      </span>
+      <span class="chip">
+        <span class="chip-dot dot-teal"></span>PostgreSQL 零漂移
+      </span>
+    </div>
+  </div>
+  <div class="header-nav-bar">
+    <nav class="tab-nav" id="main-nav" aria-label="主导航">
       <button class="nav-btn active" data-view="overview" type="button">
-        <span>交易监控总览</span><span class="nav-idx">01</span>
+        <span class="nav-idx">01</span><span>交易监控总览</span>
       </button>
       <button class="nav-btn" data-view="dimensions" type="button">
-        <span>维度拆解与结构分解</span><span class="nav-idx">02</span>
+        <span class="nav-idx">02</span><span>维度拆解与结构分解</span>
       </button>
       <button class="nav-btn" data-view="pareto" type="button">
-        <span>金额帕累托与邮箱设备</span><span class="nav-idx">03</span>
+        <span class="nav-idx">03</span><span>金额帕累托与邮箱设备</span>
       </button>
       <button class="nav-btn" data-view="rules" type="button">
-        <span>规则回测与容量决策</span><span class="nav-idx">04</span>
+        <span class="nav-idx">04</span><span>规则回测与容量决策</span>
       </button>
     </nav>
+    <div class="nav-scope" id="nav-scope">D1–182 · 时区未知</div>
+  </div>
+</header>
 
-    <div class="side-card" id="sidebar-meta"></div>
-    <div class="side-foot">
-      全量数据源自 outputs/ 聚合报表，静态自包含零后端，不含单笔交易编号。
-    </div>
-  </aside>
+<main class="workspace">
+  <div class="cdn-banner" id="cdn-banner">
+    图表库加载失败：无法从 jsDelivr / unpkg / cdnjs 获取 Apache ECharts 5.5.1，
+    请检查网络连接后刷新页面。下方汇总指标与明细表仍可正常查阅。
+  </div>
 
-  <main class="main">
-    <div class="cdn-banner" id="cdn-banner">
-      图表库加载失败：无法从 jsDelivr / unpkg / cdnjs 获取 Apache ECharts 5.5.1，
-      请检查网络连接后刷新页面。下方汇总指标与明细表仍可正常查阅。
-    </div>
-
-    <!-- VIEW 1: 交易监控总览 -->
-    <section class="view-section active" id="view-overview">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">交易监控总览</h2>
-          <p class="page-sub" id="ov-subtitle"></p>
-        </div>
-        <div class="page-meta" id="ov-meta"></div>
+  <!-- VIEW 1: 交易监控总览 -->
+  <section class="view-section active" id="view-overview">
+    <div class="page-bar">
+      <div>
+        <div class="page-eyebrow">SPC / P-Chart Monitoring</div>
+        <h2 class="page-title">交易监控总览</h2>
+        <p class="page-sub" id="ov-subtitle"></p>
       </div>
+      <div class="page-tag" id="ov-meta"></div>
+    </div>
 
-      <div class="kpi-grid-6" id="ov-kpis"></div>
-
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-8">
         <div class="card-head">
           <div>
             <h3 class="card-title">每日欺诈率统计过程控制图（P 图）</h3>
@@ -1045,27 +1280,57 @@ HTML_BODY = """
           </div>
         </div>
         <div class="stat-strip" id="ctrl-strip"></div>
-        <div class="chart-box-tall" id="chart-control"></div>
+        <div class="chart-box-ctrl" id="chart-control"></div>
       </div>
 
-      <div class="card">
+      <div class="side-stack span-4">
+        <div class="card card-tight">
+          <div class="card-head card-head-flush">
+            <div>
+              <h3 class="card-title">核心审计指标</h3>
+              <p class="card-sub">全量样本口径汇总</p>
+            </div>
+            <span class="pill pill-indigo">ALL TXNS</span>
+          </div>
+          <div class="ledger-grid-2" id="ov-kpis"></div>
+        </div>
+
+        <div class="card card-tight" style="flex: 1;">
+          <div class="card-head card-head-flush">
+            <div>
+              <h3 class="card-title">控制限口径对照与异常解读</h3>
+              <p class="card-sub">三种检出标准横向校准</p>
+            </div>
+          </div>
+          <div class="table-wrap table-wrap-flush">
+            <table class="data-table" id="tbl-ctrl-compare"></table>
+          </div>
+          <div class="side-note" id="ov-diag"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="swiss-grid">
+      <div class="card span-12">
         <div class="card-head">
           <div>
             <h3 class="card-title">每日交易量与欺诈损失金额趋势</h3>
             <p class="card-sub">
-              珊瑚红柱标识当前口径下的超限异常日；右轴为当日欺诈近似损失金额（千美元）
+              朱红柱标识当前口径下的超限异常日；右轴为当日欺诈近似损失金额（千美元）
             </p>
           </div>
         </div>
-        <div class="chart-box-sm" id="chart-volume"></div>
+        <div class="chart-box-vol" id="chart-volume"></div>
       </div>
+    </div>
 
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-12">
         <div class="card-head">
           <div>
             <h3 class="card-title">过离散校正超限异常日明细（25 天）</h3>
             <p class="card-sub">
-              全部 25 天均为偏高超限（基线期 1 天，观测期 24 天），按当日欺诈率降序排列
+              全部 25 天均为偏高超限（基线期 1 天，观测期 24 天），支持多字段排序
             </p>
           </div>
           <div class="controls">
@@ -1080,99 +1345,102 @@ HTML_BODY = """
           <table class="data-table" id="tbl-anomalies"></table>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- VIEW 2: 维度拆解与结构分解 -->
-    <section class="view-section" id="view-dimensions">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">维度拆解与结构分解</h2>
-          <p class="page-sub">
-            11 维 Cramér's V 效应量与 BH-FDR 检验 · 分组 95% Wilson CI · 对称 Kitagawa 分解
-          </p>
+  <!-- VIEW 2: 维度拆解与结构分解 -->
+  <section class="view-section" id="view-dimensions">
+    <div class="page-bar">
+      <div>
+        <div class="page-eyebrow">Association &amp; Kitagawa Decomposition</div>
+        <h2 class="page-title">维度拆解与结构分解</h2>
+        <p class="page-sub">
+          11 维 Cramér's V 效应量与 BH-FDR 检验 · 分组 95% Wilson CI · 对称 Kitagawa 分解
+        </p>
+      </div>
+      <div class="page-tag">n ≥ 500 · 完整块 Block 0–5</div>
+    </div>
+
+    <div class="swiss-grid">
+      <div class="card span-5">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">11 维 Cramér's V 关联强度排行</h3>
+            <p class="card-sub">
+              全部 11 维 BH-FDR 显著（p_adj &lt; 1e-77）；点击柱体切换右侧明细
+            </p>
+          </div>
         </div>
-        <div class="page-meta">最小分组样本 n ≥ 500 · 完整 30 日块 Block 0–5</div>
+        <div class="chart-box-tall" id="chart-cramer"></div>
       </div>
 
-      <div class="grid-2-wide">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">11 维 Cramér's V 关联强度排行</h3>
-              <p class="card-sub">
-                全部 11 维 BH-FDR 校正均显著（p_adj &lt; 1e-77）；点击柱体切换右侧明细
-              </p>
+      <div class="card span-7">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title" id="bd-title">维度分组拆解</h3>
+            <p class="card-sub" id="bd-sub"></p>
+          </div>
+          <div class="controls">
+            <select class="select-ctl" id="bd-dim-select"></select>
+            <div class="seg-group" id="bd-mode-group">
+              <button class="seg-btn active" data-bdmode="rate" type="button">
+                欺诈率与 95% CI
+              </button>
+              <button class="seg-btn" data-bdmode="vol" type="button">
+                样本量与损失占比
+              </button>
             </div>
           </div>
-          <div class="chart-box-tall" id="chart-cramer"></div>
         </div>
+        <div class="chart-box-tall" id="chart-breakdown"></div>
+      </div>
+    </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title" id="bd-title">维度分组拆解</h3>
-              <p class="card-sub" id="bd-sub"></p>
-            </div>
-            <div class="controls">
-              <select class="select-ctl" id="bd-dim-select"></select>
-              <div class="seg-group" id="bd-mode-group">
-                <button class="seg-btn active" data-bdmode="rate" type="button">
-                  欺诈率与 95% CI
-                </button>
-                <button class="seg-btn" data-bdmode="vol" type="button">
-                  样本量与损失占比
-                </button>
-              </div>
+    <div class="swiss-grid">
+      <div class="card span-6">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">完整块（Block 0→5）对称 Kitagawa 分解</h3>
+            <p class="card-sub" id="kita-sub"></p>
+          </div>
+          <div class="controls">
+            <div class="seg-group" id="kita-mode-group">
+              <button class="seg-btn active" data-kmode="waterfall" type="button">
+                0→5 总体瀑布
+              </button>
+              <button class="seg-btn" data-kmode="product" type="button">
+                分产品贡献
+              </button>
+              <button class="seg-btn" data-kmode="trajectory" type="button">
+                逐块轨迹
+              </button>
             </div>
           </div>
-          <div class="chart-box-tall" id="chart-breakdown"></div>
         </div>
+        <div class="chart-box-std" id="chart-kitagawa"></div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">完整块（Block 0→5）对称 Kitagawa 分解</h3>
-              <p class="card-sub" id="kita-sub"></p>
-            </div>
-            <div class="controls">
-              <div class="seg-group" id="kita-mode-group">
-                <button class="seg-btn active" data-kmode="waterfall" type="button">
-                  0→5 总体瀑布
-                </button>
-                <button class="seg-btn" data-kmode="product" type="button">
-                  分产品贡献
-                </button>
-                <button class="seg-btn" data-kmode="trajectory" type="button">
-                  逐块轨迹
-                </button>
-              </div>
-            </div>
+      <div class="card span-6">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">月度（30 日块）产品结构占比与总体欺诈率</h3>
+            <p class="card-sub">
+              左轴为 5 类产品交易量堆叠占比，右轴为当期总体欺诈率曲线
+            </p>
           </div>
-          <div class="chart-box" id="chart-kitagawa"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">月度（30 日块）产品结构占比与总体欺诈率</h3>
-              <p class="card-sub">
-                左轴为 5 类产品交易量堆叠占比，右轴为当期总体欺诈率曲线
-              </p>
-            </div>
-            <div class="controls">
-              <label class="check-ctl">
-                <input type="checkbox" id="mix-inc-b6" />
-                含不完整 Block 6（2天）
-              </label>
-            </div>
+          <div class="controls">
+            <label class="check-ctl">
+              <input type="checkbox" id="mix-inc-b6" />
+              含不完整 Block 6（2天）
+            </label>
           </div>
-          <div class="chart-box" id="chart-month-mix"></div>
         </div>
+        <div class="chart-box-std" id="chart-month-mix"></div>
       </div>
+    </div>
 
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-12">
         <div class="card-head">
           <div>
             <h3 class="card-title">产品汇总与混杂分层检验</h3>
@@ -1194,23 +1462,24 @@ HTML_BODY = """
         </div>
         <div class="callout" id="strat-callout"></div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- VIEW 3: 金额帕累托与邮箱设备 -->
-    <section class="view-section" id="view-pareto">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">金额帕累托与邮箱设备</h2>
-          <p class="page-sub">
-            ProductCD × card6 × amount_band 损失集中度 · 金额段风险曲线 · 邮箱 × 设备交叉热力
-          </p>
-        </div>
-        <div class="page-meta">帕累托 80% 损失覆盖线 · 36 组邮箱 × 设备交叉</div>
+  <!-- VIEW 3: 金额帕累托与邮箱设备 -->
+  <section class="view-section" id="view-pareto">
+    <div class="page-bar">
+      <div>
+        <div class="page-eyebrow">Loss Concentration &amp; Cross-Risk Matrix</div>
+        <h2 class="page-title">金额帕累托与邮箱设备</h2>
+        <p class="page-sub">
+          ProductCD × card6 × amount_band 损失集中度 · 金额段风险曲线 · 邮箱 × 设备交叉热力
+        </p>
       </div>
+      <div class="page-tag">80% 损失覆盖线 · 36 组交叉矩阵</div>
+    </div>
 
-      <div class="kpi-grid-4" id="par-kpis"></div>
-
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-8">
         <div class="card-head">
           <div>
             <h3 class="card-title">
@@ -1219,50 +1488,75 @@ HTML_BODY = """
             <p class="card-sub" id="par-sub"></p>
           </div>
         </div>
-        <div class="chart-box-tall" id="chart-pareto"></div>
+        <div class="chart-box-par" id="chart-pareto"></div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
+      <div class="side-stack span-4">
+        <div class="card card-tight">
+          <div class="card-head card-head-flush">
             <div>
-              <h3 class="card-title">交易金额区间欺诈损失与欺诈率</h3>
-              <p class="card-sub">
-                小额 &lt;25 欺诈率最高（6.97%），中大额 200–1000 贡献 55.7% 总损失
-              </p>
+              <h3 class="card-title">损失集中度指标</h3>
+              <p class="card-sub">帕累托头部分布汇总</p>
             </div>
+            <span class="pill pill-teal">PARETO 80</span>
           </div>
-          <div class="chart-box-hm" id="chart-amount"></div>
+          <div class="ledger-grid-2" id="par-kpis"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
+        <div class="card card-tight" style="flex: 1;">
+          <div class="card-head card-head-flush">
             <div>
-              <h3 class="card-title">付款邮箱组 × 设备类型交叉风险热力图</h3>
-              <p class="card-sub">
-                非缺失设备（移动端 / 桌面端）叠加 outlook / gmail / hotmail 显著抬升风险
-              </p>
-            </div>
-            <div class="controls">
-              <div class="seg-group" id="hm-mode-group">
-                <button class="seg-btn active" data-hmode="rate" type="button">
-                  欺诈率 (%)
-                </button>
-                <button class="seg-btn" data-hmode="amt" type="button">
-                  欺诈损失 ($k)
-                </button>
-              </div>
+              <h3 class="card-title">Top 5 核心损失组合</h3>
+              <p class="card-sub">按欺诈损失金额占全量排序</p>
             </div>
           </div>
-          <div class="chart-box-hm" id="chart-heatmap"></div>
+          <div class="top-list" id="par-top5"></div>
         </div>
       </div>
+    </div>
 
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-6">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">交易金额区间欺诈损失与欺诈率</h3>
+            <p class="card-sub" id="amt-sub">
+              小额区间欺诈率更高，中高额区间承载主要绝对损失
+            </p>
+          </div>
+        </div>
+        <div class="chart-box-hm" id="chart-amount"></div>
+      </div>
+
+      <div class="card span-6">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">付款邮箱组 × 设备类型交叉风险热力图</h3>
+            <p class="card-sub">
+              非缺失设备叠加特定邮箱域呈现显著风险分层
+            </p>
+          </div>
+          <div class="controls">
+            <div class="seg-group" id="hm-mode-group">
+              <button class="seg-btn active" data-hmode="rate" type="button">
+                欺诈率 (%)
+              </button>
+              <button class="seg-btn" data-hmode="amt" type="button">
+                欺诈损失 ($k)
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-box-hm" id="chart-heatmap"></div>
+      </div>
+    </div>
+
+    <div class="swiss-grid">
+      <div class="card span-12">
         <div class="card-head">
           <div>
             <h3 class="card-title">邮箱域名 × 设备类型全量明细（36 组）</h3>
-            <p class="card-sub">按欺诈损失金额降序排列，支持关键字与设备筛选</p>
+            <p class="card-sub">按欺诈损失金额降序排列，支持域名检索与设备筛选</p>
           </div>
           <div class="controls">
             <input
@@ -1283,49 +1577,84 @@ HTML_BODY = """
           <table class="data-table" id="tbl-email-device"></table>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- VIEW 4: 规则回测与容量决策 -->
-    <section class="view-section" id="view-rules">
-      <div class="page-head">
-        <div>
-          <h2 class="page-title">规则回测与容量决策</h2>
-          <p class="page-sub" id="rule-subtitle"></p>
+  <!-- VIEW 4: 规则回测与容量决策 -->
+  <section class="view-section" id="view-rules">
+    <div class="page-bar">
+      <div>
+        <div class="page-eyebrow">Rule Backtest &amp; Review Capacity</div>
+        <h2 class="page-title">规则回测与容量决策</h2>
+        <p class="page-sub" id="rule-subtitle"></p>
+      </div>
+      <div class="page-tag">发现期 Block 0–3 · 留出期 Block 4–6</div>
+    </div>
+
+    <div class="swiss-grid">
+      <div class="card span-8">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">2% / 3% / 5% 按日复核容量核心指标对比</h3>
+            <p class="card-sub">
+              精确率保持稳定，相对随机抽检具备多倍捕获增益
+            </p>
+          </div>
         </div>
-        <div class="page-meta">
-          发现期 Block 0–3（120天） · 留出期 Block 4–6（62天）
-        </div>
+        <div class="chart-box-cap" id="chart-capacity"></div>
       </div>
 
-      <div class="kpi-grid-4" id="rule-kpis"></div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
+      <div class="side-stack span-4">
+        <div class="card card-tight">
+          <div class="card-head card-head-flush">
             <div>
-              <h3 class="card-title">2% / 3% / 5% 按日复核容量核心指标对比</h3>
-              <p class="card-sub">
-                精确率稳定在 12.9%–13.3%，相对随机抽检约 3.8 倍捕获增益
-              </p>
+              <h3 class="card-title">留出期参考指标</h3>
+              <p class="card-sub">3% 日复核容量基准档</p>
             </div>
+            <span class="pill pill-indigo">HOLDOUT</span>
           </div>
-          <div class="chart-box" id="chart-capacity"></div>
+          <div class="ledger-grid-2" id="rule-kpis"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
+        <div class="card card-tight" style="flex: 1;">
+          <div class="card-head card-head-flush">
             <div>
-              <h3 class="card-title">捕获欺诈笔数 vs 随机基线 &amp; 挽回金额</h3>
-              <p class="card-sub">
-                左轴对比实际捕获与随机期望笔数，右轴为留出期捕获欺诈金额（千美元）
-              </p>
+              <h3 class="card-title">策略冻结窗口与参数</h3>
+              <p class="card-sub">来自 review_rule_policy.json</p>
             </div>
           </div>
-          <div class="chart-box" id="chart-cap-gain"></div>
+          <div class="kv-list" id="rule-policy-kv"></div>
         </div>
       </div>
+    </div>
 
-      <div class="card">
+    <div class="swiss-grid">
+      <div class="card span-5">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">捕获欺诈笔数 vs 随机基线 &amp; 挽回金额</h3>
+            <p class="card-sub">左轴笔数对比，右轴捕获金额（千美元）</p>
+          </div>
+        </div>
+        <div class="chart-box-gain" id="chart-cap-gain"></div>
+      </div>
+
+      <div class="card span-7" style="display: flex; flex-direction: column;">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">容量档位决策矩阵（留出期 62 天）</h3>
+            <p class="card-sub">复核工作量、捕获增益、金额覆盖与正常交易打扰对照</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="tbl-cap-matrix"></table>
+        </div>
+        <div class="callout" id="rule-cap-note" style="margin-top: auto;"></div>
+      </div>
+    </div>
+
+    <div class="swiss-grid">
+      <div class="card span-12">
         <div class="card-head">
           <div>
             <h3 class="card-title">冻结的 11 条规则优先级队列明细</h3>
@@ -1346,48 +1675,55 @@ HTML_BODY = """
           <table class="data-table" id="tbl-queue"></table>
         </div>
       </div>
+    </div>
 
-      <div style="display:flex;flex-direction:column;gap:18px;">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">36 条候选规则发现期 vs 留出期精确率稳健性</h3>
-              <p class="card-sub">
-                对角虚线为无衰减基准；气泡大小映射留出期金额覆盖率，悬停查看详情
-              </p>
-            </div>
+    <div class="swiss-grid">
+      <div class="card span-12">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">36 条候选规则发现期 vs 留出期精确率稳健性</h3>
+            <p class="card-sub">
+              对角虚线为无衰减基准（y = x）；气泡大小映射留出期金额覆盖率
+            </p>
           </div>
-          <div class="chart-box-tall" id="chart-backtest-scatter"></div>
         </div>
+        <div class="chart-box-scatter" id="chart-backtest-scatter"></div>
+      </div>
+    </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title">规则集回测明细（36 条候选规则）</h3>
-              <p class="card-sub">支持按冻结状态、衰减预警与关键字检索</p>
-            </div>
-            <div class="controls">
-              <select class="select-ctl" id="bt-filter">
-                <option value="all">全部 36 条</option>
-                <option value="frozen">冻结队列（11 条）</option>
-                <option value="decay">精确率衰减 Top 5</option>
-              </select>
-              <input
-                type="text"
-                class="search-ctl"
-                id="bt-search"
-                placeholder="筛选维度或条件..."
-              />
-            </div>
+    <div class="swiss-grid">
+      <div class="card span-12">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">规则集回测明细（36 条候选规则）</h3>
+            <p class="card-sub">支持按冻结状态、衰减预警与关键字检索</p>
           </div>
-          <div class="table-wrap" style="max-height: 420px; overflow-y: auto;">
-            <table class="data-table" id="tbl-backtest"></table>
+          <div class="controls">
+            <select class="select-ctl" id="bt-filter">
+              <option value="all">全部 36 条</option>
+              <option value="frozen">冻结队列（11 条）</option>
+              <option value="decay">精确率衰减 Top 5</option>
+            </select>
+            <input
+              type="text"
+              class="search-ctl"
+              id="bt-search"
+              placeholder="筛选维度或条件..."
+            />
           </div>
+        </div>
+        <div class="table-wrap table-scroll">
+          <table class="data-table" id="tbl-backtest"></table>
         </div>
       </div>
-    </section>
-  </main>
-</div>
+    </div>
+  </section>
+</main>
+
+<footer class="radar-footer">
+  <span>RADAR · IEEE-CIS 聚合风控静态门户</span>
+  <span>数据源：outputs/ 汇总报表 · 零敏感明细字段 · Apache ECharts 5.5.1</span>
+</footer>
 """
 
 
@@ -1398,18 +1734,28 @@ JS_TEXT = """
   const DATA = window.__PORTAL_DATA__;
   const CHARTS = {};
   const C = {
-    blue: "#2563EB",
-    sky: "#60A5FA",
-    skySoft: "#93C5FD",
-    coral: "#E11D48",
-    coralSoft: "#FDA4AF",
-    emerald: "#059669",
+    indigo: "#4338CA",
+    indigoMid: "#6366F1",
+    indigoSoft: "#818CF8",
+    indigoPale: "#C7D2FE",
+    crimson: "#E11D48",
+    crimsonSoft: "#FDA4AF",
+    teal: "#0D9488",
+    tealLight: "#5EEAD4",
     amber: "#D97706",
     slate: "#64748B",
     slateLight: "#94A3B8",
     ink: "#0F172A",
-    gridLine: "#E2E8F0",
+    gridLine: "#E8ECF2",
     axisLine: "#CBD5E1"
+  };
+
+  const FONT_MONO = "'JetBrains Mono', Consolas, ui-monospace, monospace";
+  const TIP_STYLE = {
+    backgroundColor: "rgba(15, 23, 42, 0.96)",
+    borderColor: "#334155",
+    borderWidth: 1,
+    textStyle: { color: "#F8FAFC", fontSize: 11.5 }
   };
 
   const dayMap = {};
@@ -1488,26 +1834,35 @@ JS_TEXT = """
     });
   }
 
-  function renderSidebarMeta() {
+  function updateHeaderScope(viewName) {
     const m = DATA.meta;
-    const disc = m.periods.discovery;
-    const hold = m.periods.holdout;
-    const el = document.getElementById("sidebar-meta");
-    el.innerHTML =
-      '<div class="side-card-title">数据与统计口径</div>' +
-      '<div class="side-kv"><span class="side-k">样本规模</span>' +
-      '<span class="side-v">' + fmtInt(m.total_tx) + ' 笔</span></div>' +
-      '<div class="side-kv"><span class="side-k">观测跨度</span>' +
-      '<span class="side-v">第 1–' + m.days + ' 天</span></div>' +
-      '<div class="side-kv"><span class="side-k">发现期</span>' +
-      '<span class="side-v">Block 0–3 (' + disc.days + '天)</span></div>' +
-      '<div class="side-kv"><span class="side-k">留出期</span>' +
-      '<span class="side-v">Block 4–6 (' + hold.days + '天)</span></div>' +
-      '<div class="side-kv"><span class="side-k">基线窗口</span>' +
-      '<span class="side-v">前 ' + m.monitoring.baseline_days + ' 天</span></div>' +
-      '<div class="side-kv"><span class="side-k">冻结规则</span>' +
-      '<span class="side-v">' + m.rule_queue_size + ' / ' +
-      m.rule_candidates + ' 条</span></div>';
+    const chip = document.getElementById("chip-txns");
+    if (chip) {
+      chip.innerHTML =
+        '<span class="chip-dot dot-indigo"></span>' + fmtInt(m.total_tx) + " txns";
+    }
+    const scopes = {
+      overview:
+        "D1–" + m.days + " · σz = " + m.monitoring.sigma_z.toFixed(2) + " · 时区未知",
+      dimensions: "11 dims · n ≥ 500 · BH-FDR",
+      pareto: m.pareto_80_combos + " / " + m.pareto_total_combos + " 组合覆 80% 损失",
+      rules: "Block 0–3 → 4–6 · " + m.rule_queue_size + " / " + m.rule_candidates + " 规则"
+    };
+    const scopeEl = document.getElementById("nav-scope");
+    if (scopeEl) scopeEl.textContent = scopes[viewName] || "";
+  }
+
+  function renderLedger(elId, items) {
+    document.getElementById(elId).innerHTML = items
+      .map(
+        (k) =>
+          '<div class="ledger-cell" style="--accent:' + k.accent + '">' +
+          '<div class="ledger-label"><span class="ledger-dot"></span>' +
+          esc(k.label) + "</div>" +
+          '<div class="ledger-val">' + esc(k.value) + "</div>" +
+          '<div class="ledger-foot">' + esc(k.foot) + "</div></div>"
+      )
+      .join("");
   }
 
   function renderOverviewStatic() {
@@ -1519,57 +1874,85 @@ JS_TEXT = """
       mon.adjusted.days + " 天超限（全部偏高）；经典二项 3σ 会报 " +
       mon.classic.days + " 天，滑动基线检出 " + mon.rolling.days + " 天。";
     document.getElementById("ov-meta").textContent =
-      "IEEE-CIS · 第 1–" + m.days + " 天 · 时区未知";
+      "D1–" + m.days + " · 基线 " + mon.baseline_days + " 天 · 时区未知";
 
-    const kpis = [
+    renderLedger("ov-kpis", [
       {
         label: "总交易笔数",
         value: fmtInt(m.total_tx),
-        foot: "交易总额 " + fmtMoney(m.tx_amount),
-        accent: C.blue
+        foot: "总额 " + fmtMoney(m.tx_amount),
+        accent: C.indigo
       },
       {
         label: "欺诈交易笔数",
         value: fmtInt(m.fraud_tx),
         foot: "日均 " + (m.fraud_tx / m.days).toFixed(1) + " 笔",
-        accent: C.coral
+        accent: C.crimson
       },
       {
         label: "总体欺诈率",
         value: fmtPct(m.fraud_rate),
-        foot: "金额欺诈率 " + fmtPct(m.fraud_amt_rate) +
-          " (" + m.fraud_amt_bp.toFixed(1) + " bp)",
-        accent: C.blue
+        foot: m.fraud_amt_bp.toFixed(1) + " bp 金额率",
+        accent: C.indigo
       },
       {
         label: "欺诈损失近似",
         value: fmtMoney(m.fraud_amount),
-        foot: "精确汇总 " + fmtMoneyExact(m.fraud_amount),
+        foot: fmtMoneyExact(m.fraud_amount),
         accent: C.amber
       },
       {
         label: "过离散超限日",
         value: m.anomaly_days + " 天",
-        foot: "基线期 " + mon.adjusted.baseline_alerts +
-          " 天 · 观测期 " + mon.adjusted.after_baseline_alerts + " 天",
-        accent: C.coral
+        foot: "基线 " + mon.adjusted.baseline_alerts +
+          " · 观测 " + mon.adjusted.after_baseline_alerts,
+        accent: C.crimson
       },
       {
         label: "过离散系数 σz",
         value: mon.sigma_z.toFixed(2),
-        foot: "前 30 日基线率 " + fmtPct(mon.baseline_rate),
-        accent: C.emerald
+        foot: "基线率 " + fmtPct(mon.baseline_rate),
+        accent: C.teal
       }
+    ]);
+
+    const peak = DATA.anomalies.slice().sort((a, b) => b.rate - a.rate)[0];
+    const maxAmtDay = DATA.anomalies.slice().sort((a, b) => b.amt - a.amt)[0];
+    const rollOverlap = DATA.anomalies.filter((a) => a.roll_anom).length;
+    document.getElementById("ov-diag").innerHTML =
+      "<strong>异常解读：</strong>" +
+      "校正后最高欺诈率出现于第 <strong>" + peak.day + "</strong> 天（<strong>" +
+      fmtPct(peak.rate) + "</strong>，超上限 <strong>" +
+      fmtPp(peak.rate - peak.upper) + "</strong>）；" +
+      "单日最大欺诈金额为第 <strong>" + maxAmtDay.day + "</strong> 天（<strong>" +
+      fmtMoneyExact(maxAmtDay.amt) + "</strong>）。" +
+      "其中 <strong>" + rollOverlap + "</strong> 天在前 30 日滑动基线下仍触发超限。";
+  }
+
+  function renderCtrlCompareTable() {
+    const mon = DATA.meta.monitoring;
+    const rows = [
+      { key: "adjusted", name: "过离散校正", s: mon.adjusted },
+      { key: "classic", name: "经典二项 3σ", s: mon.classic },
+      { key: "rolling", name: "滑动基线", s: mon.rolling }
     ];
-    document.getElementById("ov-kpis").innerHTML = kpis
-      .map(
-        (k) =>
-          '<div class="kpi-card" style="--accent:' + k.accent + '">' +
-          '<div class="kpi-label">' + k.label + "</div>" +
-          '<div class="kpi-value">' + k.value + "</div>" +
-          '<div class="kpi-foot">' + k.foot + "</div></div>"
-      )
+    const head =
+      "<thead><tr><th>检验口径</th><th class='r'>超限</th>" +
+      "<th class='r'>偏高</th><th class='r'>基线</th><th class='r'>后续</th></tr></thead>";
+    const body = rows
+      .map((r) => {
+        const cls = state.ctrlMode === r.key ? ' class="row-active"' : "";
+        return (
+          "<tr" + cls + "><td class='strong-ink'>" + r.name + "</td>" +
+          "<td class='r mono'><strong>" + r.s.days + "</strong></td>" +
+          "<td class='r mono'>" + r.s.high_days + "</td>" +
+          "<td class='r mono'>" + r.s.baseline_alerts + "</td>" +
+          "<td class='r mono'>" + r.s.after_baseline_alerts + "</td></tr>"
+        );
+      })
       .join("");
+    document.getElementById("tbl-ctrl-compare").innerHTML =
+      head + "<tbody>" + body + "</tbody>";
   }
 
   function renderControlCharts() {
@@ -1583,15 +1966,16 @@ JS_TEXT = """
     };
     document.getElementById("ctrl-sub").textContent = modeNames[mode];
     document.getElementById("ctrl-strip").innerHTML =
-      "<span>当前口径超限：<strong>" + stat.days + " 天</strong></span>" +
-      "<span>偏高超限：<strong>" + stat.high_days + " 天</strong></span>" +
-      "<span>基线期内超限：<strong>" + stat.baseline_alerts + " 天</strong></span>" +
-      "<span>基线期后超限：<strong>" + stat.after_baseline_alerts + " 天</strong></span>" +
+      "<span>超限 <strong>" + stat.days + " 天</strong></span>" +
+      "<span>偏高 <strong>" + stat.high_days + " 天</strong></span>" +
+      "<span>基线期内 <strong>" + stat.baseline_alerts + " 天</strong></span>" +
+      "<span>观测期 <strong>" + stat.after_baseline_alerts + " 天</strong></span>" +
       (mode === "rolling"
-        ? "<span>滑动 σz 范围：<strong>" +
-          mon.rolling_sigma_z_min.toFixed(2) + " – " +
+        ? "<span>σz 区间 <strong>" + mon.rolling_sigma_z_min.toFixed(2) + "–" +
           mon.rolling_sigma_z_max.toFixed(2) + "</strong></span>"
-        : "<span>固定基线率：<strong>" + fmtPct(mon.baseline_rate) + "</strong></span>");
+        : "<span>固定基线 <strong>" + fmtPct(mon.baseline_rate) + "</strong></span>");
+
+    renderCtrlCompareTable();
 
     const days = DATA.daily.map((d) => d.day);
     const getUpper = (d) =>
@@ -1605,7 +1989,7 @@ JS_TEXT = """
     const normalPts = [];
     const anomPts = [];
     DATA.daily.forEach((d) => {
-      const pt = [d.day, +(d.rate * 100).toFixed(3), d];
+      const pt = [d.day - 1, +(d.rate * 100).toFixed(3)];
       if (isAnom(d)) {
         anomPts.push(pt);
       } else if (!state.onlyAnom) {
@@ -1628,13 +2012,11 @@ JS_TEXT = """
     const roll7Data = DATA.daily.map((d) => +(d.roll7 * 100).toFixed(3));
 
     const ctrlOpt = {
-      animationDuration: 350,
+      animationDuration: 320,
       tooltip: {
         trigger: "axis",
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           if (!params || !params.length) return "";
           const d = dayMap[Number(params[0].axisValue)];
@@ -1644,28 +2026,28 @@ JS_TEXT = """
           const b = getBase(d);
           const flag = isAnom(d)
             ? '<span style="color:#FDA4AF;font-weight:600">超限异常</span>'
-            : '<span style="color:#6EE7B7">正常范围</span>';
+            : '<span style="color:#5EEAD4">正常范围</span>';
           return (
             '<div style="font-weight:600;margin-bottom:4px">第 ' +
             d.day + " 天 · " + flag + "</div>" +
-            "交易笔数：<b>" + fmtInt(d.n) + "</b>（欺诈 " + fmtInt(d.frauds) + "）<br/>" +
+            "交易 / 欺诈：<b>" + fmtInt(d.n) + " / " + fmtInt(d.frauds) + "</b><br/>" +
             "当日欺诈率：<b>" + fmtPct(d.rate) + "</b><br/>" +
             "7 日滚动均值：<b>" + fmtPct(d.roll7) + "</b><br/>" +
-            "基线率 / 控制限：<b>" + fmtPct(b) + "</b> [" +
-            fmtPct(l) + " , " + fmtPct(u) + "]<br/>" +
-            "欺诈近似金额：<b>" + fmtMoneyExact(d.amt) + "</b>"
+            "基线 / 控制限：<b>" + fmtPct(b) + "</b> [" +
+            fmtPct(l) + ", " + fmtPct(u) + "]<br/>" +
+            "欺诈金额：<b>" + fmtMoneyExact(d.amt) + "</b>"
           );
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        itemWidth: 14,
+        itemWidth: 13,
         itemHeight: 8,
         itemGap: 14,
-        textStyle: { color: "#334155", fontSize: 11.5 }
+        textStyle: { color: "#475569", fontSize: 11 }
       },
-      grid: { top: 56, left: 66, right: 58, bottom: 82 },
+      grid: { top: 46, left: 52, right: 20, bottom: 48 },
       xAxis: {
         type: "category",
         data: days,
@@ -1674,17 +2056,23 @@ JS_TEXT = """
         nameGap: 26,
         nameTextStyle: { color: C.slate, fontSize: 11 },
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: C.slate, fontSize: 11, interval: 14 }
+        axisTick: { show: false },
+        axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO, interval: 14 }
       },
       yAxis: {
         type: "value",
         name: "欺诈率 (%)",
-        nameGap: 16,
-        nameTextStyle: { color: C.slate, fontSize: 11.5, align: "left" },
+        nameGap: 10,
+        nameTextStyle: { color: C.slate, fontSize: 10.5, align: "left" },
         min: 0,
         max: 8,
-        axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-        splitLine: { lineStyle: { color: "#EEF2F6" } }
+        axisLabel: {
+          color: C.slate,
+          fontSize: 10.5,
+          fontFamily: FONT_MONO,
+          formatter: "{value}%"
+        },
+        splitLine: { lineStyle: { color: C.gridLine } }
       },
       series: [
         {
@@ -1692,8 +2080,8 @@ JS_TEXT = """
           type: "line",
           data: uclData,
           showSymbol: false,
-          lineStyle: { color: "#60A5FA", width: 1.5, type: "dashed" },
-          itemStyle: { color: "#60A5FA" },
+          lineStyle: { color: C.indigoSoft, width: 1.4, type: "dashed" },
+          itemStyle: { color: C.indigoSoft },
           z: 2
         },
         {
@@ -1701,8 +2089,8 @@ JS_TEXT = """
           type: "line",
           data: lclData,
           showSymbol: false,
-          lineStyle: { color: "#93C5FD", width: 1.2, type: "dotted" },
-          itemStyle: { color: "#93C5FD" },
+          lineStyle: { color: C.slateLight, width: 1.1, type: "dotted" },
+          itemStyle: { color: C.slateLight },
           z: 2
         },
         {
@@ -1710,60 +2098,57 @@ JS_TEXT = """
           type: "line",
           data: baseData,
           showSymbol: false,
-          lineStyle: { color: "#64748B", width: 1.2, type: "dashed" },
-          itemStyle: { color: "#64748B" },
+          lineStyle: { color: C.slate, width: 1.2, type: "dashed" },
+          itemStyle: { color: C.slate },
           markArea: {
             silent: true,
-            itemStyle: { color: "rgba(37, 99, 235, 0.045)" },
+            itemStyle: { color: "rgba(67, 56, 202, 0.045)" },
             label: {
               show: true,
               position: "insideTop",
-              distance: 8,
-              color: "#475569",
-              fontSize: 11,
-              formatter: "基线期 (D1–30)"
+              distance: 6,
+              color: C.indigo,
+              fontSize: 10.5,
+              fontFamily: FONT_MONO,
+              formatter: "BASELINE D1–30"
             },
             data: [[{ xAxis: 0 }, { xAxis: 29 }]]
           },
           z: 1
         },
         {
-          name: "7 日滚动均值",
+          name: "7 日均值",
           type: "line",
           data: roll7Data,
           smooth: 0.2,
           showSymbol: false,
-          lineStyle: { color: C.amber, width: 2.2 },
+          lineStyle: { color: C.amber, width: 2 },
           itemStyle: { color: C.amber },
           z: 4
         },
         {
-          name: "常规交易日",
+          name: "常规日",
           type: "scatter",
-          data: normalPts.map((p) => [p[0] - 1, p[1]]),
-          symbolSize: 5.5,
+          data: normalPts,
+          symbolSize: 5,
           itemStyle: {
-            color: C.blue,
+            color: C.indigo,
             opacity: 0.65,
             borderColor: "#FFFFFF",
-            borderWidth: 0.8
+            borderWidth: 0.7
           },
-          label: { show: false },
-          labelLayout: { hideOverlap: true },
           z: 5
         },
         {
-          name: "超限异常点",
+          name: "超限异常",
           type: "scatter",
-          data: anomPts.map((p) => [p[0] - 1, p[1]]),
-          symbolSize: 9,
+          data: anomPts,
+          symbolSize: 8.5,
           itemStyle: {
-            color: C.coral,
+            color: C.crimson,
             borderColor: "#FFFFFF",
-            borderWidth: 1.5
+            borderWidth: 1.4
           },
-          label: { show: false },
-          labelLayout: { hideOverlap: true },
           z: 8
         }
       ]
@@ -1771,13 +2156,11 @@ JS_TEXT = """
     setChart("chart-control", ctrlOpt);
 
     const volOpt = {
-      animationDuration: 300,
+      animationDuration: 280,
       tooltip: {
         trigger: "axis",
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           if (!params || !params.length) return "";
           const d = dayMap[Number(params[0].axisValue)];
@@ -1791,35 +2174,41 @@ JS_TEXT = """
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        itemWidth: 14,
+        itemWidth: 13,
         itemHeight: 8,
         itemGap: 18,
-        textStyle: { color: "#334155", fontSize: 11.5 }
+        textStyle: { color: "#475569", fontSize: 11 }
       },
-      grid: { top: 54, left: 68, right: 64, bottom: 68 },
+      grid: { top: 44, left: 60, right: 62, bottom: 32 },
       xAxis: {
         type: "category",
         data: days,
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: C.slate, fontSize: 11, interval: 14 }
+        axisTick: { show: false },
+        axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO, interval: 11 }
       },
       yAxis: [
         {
           type: "value",
           name: "交易笔数",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11 },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         {
           type: "value",
           name: "欺诈金额 ($k)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "${value}k" },
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "${value}k"
+          },
           splitLine: { show: false }
         }
       ],
@@ -1831,8 +2220,8 @@ JS_TEXT = """
           data: DATA.daily.map((d) => ({
             value: d.n,
             itemStyle: {
-              color: isAnom(d) ? C.coral : "#93C5FD",
-              borderRadius: [2, 2, 0, 0]
+              color: isAnom(d) ? C.crimson : C.indigoPale,
+              borderRadius: [1, 1, 0, 0]
             }
           }))
         },
@@ -1842,8 +2231,8 @@ JS_TEXT = """
           yAxisIndex: 1,
           showSymbol: false,
           smooth: 0.15,
-          lineStyle: { color: C.blue, width: 1.6 },
-          itemStyle: { color: C.blue },
+          lineStyle: { color: C.indigo, width: 1.6 },
+          itemStyle: { color: C.indigo },
           data: DATA.daily.map((d) => +(d.amt / 1000).toFixed(2))
         }
       ]
@@ -1864,7 +2253,7 @@ JS_TEXT = """
       "<thead><tr>" +
       "<th>相对日</th><th class='r'>交易笔数</th><th class='r'>欺诈笔数</th>" +
       "<th class='r'>当日欺诈率</th><th class='r'>校正上限 UCL</th>" +
-      "<th class='r'>超限幅度</th><th class='r'>7日均值</th>" +
+      "<th class='r'>超限幅度</th><th class='r'>7 日均值</th>" +
       "<th class='r'>欺诈金额</th><th>阶段 / 滑动基线</th></tr></thead>";
     const body = rows
       .map((r) => {
@@ -1873,18 +2262,18 @@ JS_TEXT = """
           ? '<span class="pill pill-amber">基线期</span>'
           : '<span class="pill pill-slate">观测期</span>';
         const rollTag = r.roll_anom
-          ? ' <span class="pill pill-coral">滑动亦超限</span>'
+          ? ' <span class="pill pill-crimson">滑动亦超限</span>'
           : "";
         return (
-          "<tr><td>第 " + r.day + " 天</td>" +
-          "<td class='r'>" + fmtInt(r.n) + "</td>" +
-          "<td class='r'>" + fmtInt(r.frauds) + "</td>" +
-          "<td class='r'><strong style='color:" + C.coral + "'>" +
+          "<tr><td class='mono strong-ink'>D" + String(r.day).padStart(3, "0") + "</td>" +
+          "<td class='r mono'>" + fmtInt(r.n) + "</td>" +
+          "<td class='r mono'>" + fmtInt(r.frauds) + "</td>" +
+          "<td class='r mono'><strong style='color:" + C.crimson + "'>" +
           fmtPct(r.rate) + "</strong></td>" +
-          "<td class='r'>" + fmtPct(r.upper) + "</td>" +
-          "<td class='r'>" + fmtPp(over) + "</td>" +
-          "<td class='r'>" + fmtPct(r.roll7) + "</td>" +
-          "<td class='r'>" + fmtMoneyExact(r.amt) + "</td>" +
+          "<td class='r mono'>" + fmtPct(r.upper) + "</td>" +
+          "<td class='r mono'>" + fmtPp(over) + "</td>" +
+          "<td class='r mono'>" + fmtPct(r.roll7) + "</td>" +
+          "<td class='r mono'>" + fmtMoneyExact(r.amt) + "</td>" +
           "<td>" + stage + rollTag + "</td></tr>"
         );
       })
@@ -1908,14 +2297,12 @@ JS_TEXT = """
   function renderCramerChart() {
     const items = DATA.associations.slice().reverse();
     const opt = {
-      animationDuration: 350,
+      animationDuration: 320,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const item = items[params[0].dataIndex];
           return (
@@ -1927,46 +2314,48 @@ JS_TEXT = """
           );
         }
       },
-      grid: { top: 52, left: 108, right: 64, bottom: 64 },
+      grid: { top: 20, left: 102, right: 58, bottom: 48 },
       xAxis: {
         type: "value",
         name: "Cramér's V",
         nameLocation: "middle",
-        nameGap: 28,
-        nameTextStyle: { color: C.slate, fontSize: 11.5 },
+        nameGap: 26,
+        nameTextStyle: { color: C.slate, fontSize: 11 },
         max: 0.2,
-        axisLabel: { color: C.slate, fontSize: 11 },
-        splitLine: { lineStyle: { color: "#EEF2F6" } }
+        axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
+        splitLine: { lineStyle: { color: C.gridLine } }
       },
       yAxis: {
         type: "category",
         data: items.map((x) => x.label),
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: C.ink, fontSize: 11.5 }
+        axisTick: { show: false },
+        axisLabel: { color: C.ink, fontSize: 11 }
       },
       series: [
         {
           name: "Cramér's V",
           type: "bar",
-          barMaxWidth: 20,
+          barMaxWidth: 18,
           data: items.map((x) => ({
             value: +x.v.toFixed(4),
             itemStyle: {
               color:
                 x.dim === state.dimKey
-                  ? C.coral
+                  ? C.crimson
                   : x.v >= 0.1
-                    ? C.blue
+                    ? C.indigo
                     : x.v >= 0.06
-                      ? C.sky
+                      ? C.indigoSoft
                       : C.slateLight,
-              borderRadius: [0, 4, 4, 0]
+              borderRadius: [0, 3, 3, 0]
             }
           })),
           label: {
             show: true,
             position: "right",
-            fontSize: 11,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
             color: "#334155",
             formatter: (p) => Number(p.value).toFixed(4)
           }
@@ -1999,23 +2388,20 @@ JS_TEXT = """
       (assoc ? assoc.label : dim) + " — 分组拆解";
     document.getElementById("bd-sub").textContent =
       "Cramér's V = " + (assoc ? assoc.v.toFixed(4) : "—") +
-      " · " + rows.length + " 个有效分组（n ≥ 500）· 虚线为总体欺诈率 " +
-      basePct.toFixed(2) + "%";
+      " · " + rows.length + " 个有效分组（n ≥ 500）· 总体 " + basePct.toFixed(2) + "%";
 
     const labels = rows.map((r) => r.label);
     const rotateX = labels.length > 8 ? 35 : 0;
-    const bottomPad = rotateX > 0 ? 86 : 68;
+    const bottomPad = rotateX > 0 ? 72 : 42;
 
     if (state.bdMode === "rate") {
       const opt = {
-        animationDuration: 300,
+        animationDuration: 280,
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
           confine: true,
-          backgroundColor: "rgba(15, 23, 42, 0.94)",
-          borderColor: "#334155",
-          textStyle: { color: "#F8FAFC", fontSize: 12 },
+          ...TIP_STYLE,
           formatter: (params) => {
             const r = rows[params[0].dataIndex];
             if (!r) return "";
@@ -2024,58 +2410,62 @@ JS_TEXT = """
               "欺诈率：<b>" + fmtPct(r.rate) + "</b>（95% CI " +
               fmtPct(r.lo) + " – " + fmtPct(r.hi) + "）<br/>" +
               "Lift：<b>" + r.lift.toFixed(2) + "x</b><br/>" +
-              "交易笔数：<b>" + fmtInt(r.n) + "</b>（欺诈 " + fmtInt(r.frauds) + "）<br/>" +
-              "欺诈损失：<b>" + fmtMoneyExact(r.amt) + "</b>（占比 " +
+              "交易 / 欺诈：<b>" + fmtInt(r.n) + " / " + fmtInt(r.frauds) + "</b><br/>" +
+              "欺诈损失：<b>" + fmtMoneyExact(r.amt) + "</b>（" +
               fmtPct(r.loss_share) + "）"
             );
           }
         },
         legend: {
-          bottom: 6,
+          top: 4,
           left: "center",
-          textStyle: { color: "#334155", fontSize: 11.5 }
+          itemWidth: 12,
+          itemHeight: 8,
+          textStyle: { color: "#475569", fontSize: 11 }
         },
-        grid: { top: 56, left: 66, right: 58, bottom: bottomPad },
+        grid: { top: 44, left: 54, right: 24, bottom: bottomPad },
         xAxis: {
           type: "category",
           data: labels,
           axisLine: { lineStyle: { color: C.axisLine } },
-          axisLabel: {
-            color: "#334155",
-            fontSize: 11,
-            interval: 0,
-            rotate: rotateX
-          }
+          axisTick: { show: false },
+          axisLabel: { color: "#334155", fontSize: 10.5, interval: 0, rotate: rotateX }
         },
         yAxis: {
           type: "value",
           name: "欺诈率 (%)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         series: [
           {
-            name: "分组欺诈率（高于总体标红）",
+            name: "分组欺诈率（高风险标红）",
             type: "bar",
-            barMaxWidth: 30,
+            barMaxWidth: 28,
             data: rows.map((r) => ({
               value: +(r.rate * 100).toFixed(2),
               itemStyle: {
-                color: r.lift >= 1.2 ? C.coral : r.lift >= 1.0 ? C.amber : C.blue,
-                borderRadius: [4, 4, 0, 0]
+                color: r.lift >= 1.2 ? C.crimson : r.lift >= 1.0 ? C.amber : C.indigo,
+                borderRadius: [3, 3, 0, 0]
               }
             })),
             markLine: {
               symbol: "none",
               silent: true,
-              lineStyle: { color: C.slate, type: "dashed", width: 1.3 },
+              lineStyle: { color: C.slate, type: "dashed", width: 1.2 },
               label: {
                 formatter: "总体 " + basePct.toFixed(2) + "%",
                 position: "insideEndTop",
                 color: C.slate,
-                fontSize: 11
+                fontSize: 10.5,
+                fontFamily: FONT_MONO
               },
               data: [{ yAxis: basePct }]
             }
@@ -2095,17 +2485,17 @@ JS_TEXT = """
                   {
                     type: "line",
                     shape: { x1: x, y1: yLo, x2: x, y2: yHi },
-                    style: { stroke: "#0F172A", lineWidth: 1.5 }
+                    style: { stroke: C.ink, lineWidth: 1.4 }
                   },
                   {
                     type: "line",
                     shape: { x1: x - 4, y1: yLo, x2: x + 4, y2: yLo },
-                    style: { stroke: "#0F172A", lineWidth: 1.5 }
+                    style: { stroke: C.ink, lineWidth: 1.4 }
                   },
                   {
                     type: "line",
                     shape: { x1: x - 4, y1: yHi, x2: x + 4, y2: yHi },
-                    style: { stroke: "#0F172A", lineWidth: 1.5 }
+                    style: { stroke: C.ink, lineWidth: 1.4 }
                   }
                 ]
               };
@@ -2122,59 +2512,62 @@ JS_TEXT = """
       setChart("chart-breakdown", opt);
     } else {
       const opt = {
-        animationDuration: 300,
+        animationDuration: 280,
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
           confine: true,
-          backgroundColor: "rgba(15, 23, 42, 0.94)",
-          borderColor: "#334155",
-          textStyle: { color: "#F8FAFC", fontSize: 12 },
+          ...TIP_STYLE,
           formatter: (params) => {
             const r = rows[params[0].dataIndex];
             if (!r) return "";
             return (
               "<b>" + esc(r.label) + "</b><br/>" +
               "交易笔数：<b>" + fmtInt(r.n) + "</b><br/>" +
-              "欺诈笔数：<b>" + fmtInt(r.frauds) + "</b>（欺诈率 " +
-              fmtPct(r.rate) + "）<br/>" +
-              "欺诈损失金额：<b>" + fmtMoneyExact(r.amt) + "</b><br/>" +
-              "占总损失比：<b>" + fmtPct(r.loss_share) + "</b>"
+              "欺诈笔数：<b>" + fmtInt(r.frauds) + "</b>（" + fmtPct(r.rate) + "）<br/>" +
+              "损失金额：<b>" + fmtMoneyExact(r.amt) + "</b><br/>" +
+              "占总损失：<b>" + fmtPct(r.loss_share) + "</b>"
             );
           }
         },
         legend: {
-          bottom: 6,
+          top: 4,
           left: "center",
-          textStyle: { color: "#334155", fontSize: 11.5 }
+          textStyle: { color: "#475569", fontSize: 11 }
         },
-        grid: { top: 54, left: 72, right: 64, bottom: bottomPad },
+        grid: { top: 44, left: 60, right: 56, bottom: bottomPad },
         xAxis: {
           type: "category",
           data: labels,
           axisLine: { lineStyle: { color: C.axisLine } },
-          axisLabel: {
-            color: "#334155",
-            fontSize: 11,
-            interval: 0,
-            rotate: rotateX
-          }
+          axisTick: { show: false },
+          axisLabel: { color: "#334155", fontSize: 10.5, interval: 0, rotate: rotateX }
         },
         yAxis: [
           {
             type: "value",
-            name: "交易量 (千笔)",
-            nameGap: 16,
-            nameTextStyle: { color: C.slate, fontSize: 11.5 },
-            axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}k" },
-            splitLine: { lineStyle: { color: "#EEF2F6" } }
+            name: "交易量 (k)",
+            nameGap: 10,
+            nameTextStyle: { color: C.slate, fontSize: 10.5 },
+            axisLabel: {
+              color: C.slate,
+              fontSize: 10.5,
+              fontFamily: FONT_MONO,
+              formatter: "{value}k"
+            },
+            splitLine: { lineStyle: { color: C.gridLine } }
           },
           {
             type: "value",
             name: "损失占比 (%)",
-            nameGap: 16,
-            nameTextStyle: { color: C.slate, fontSize: 11.5 },
-            axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
+            nameGap: 10,
+            nameTextStyle: { color: C.slate, fontSize: 10.5 },
+            axisLabel: {
+              color: C.slate,
+              fontSize: 10.5,
+              fontFamily: FONT_MONO,
+              formatter: "{value}%"
+            },
             splitLine: { show: false }
           }
         ],
@@ -2183,7 +2576,7 @@ JS_TEXT = """
             name: "样本量 (千笔)",
             type: "bar",
             barMaxWidth: 28,
-            itemStyle: { color: "#93C5FD", borderRadius: [4, 4, 0, 0] },
+            itemStyle: { color: C.indigoPale, borderRadius: [3, 3, 0, 0] },
             data: rows.map((r) => +(r.n / 1000).toFixed(2))
           },
           {
@@ -2191,9 +2584,9 @@ JS_TEXT = """
             type: "line",
             yAxisIndex: 1,
             symbol: "circle",
-            symbolSize: 7,
-            lineStyle: { color: C.blue, width: 2.2 },
-            itemStyle: { color: C.blue },
+            symbolSize: 6.5,
+            lineStyle: { color: C.indigo, width: 2 },
+            itemStyle: { color: C.indigo },
             data: rows.map((r) => +(r.loss_share * 100).toFixed(2))
           }
         ]
@@ -2206,9 +2599,8 @@ JS_TEXT = """
     const k = DATA.kitagawa;
     document.getElementById("kita-sub").textContent =
       "Block " + k.first_block + " (" + fmtPct(k.first_rate) + ") → Block " +
-      k.last_block + " (" + fmtPct(k.last_rate) + ")：总变化 " +
-      fmtPp(k.total_change) + " = 结构效应 " + fmtPp(k.structure_effect) +
-      " + 费率效应 " + fmtPp(k.rate_effect);
+      k.last_block + " (" + fmtPct(k.last_rate) + ")：" + fmtPp(k.total_change) +
+      " = 结构 " + fmtPp(k.structure_effect) + " + 费率 " + fmtPp(k.rate_effect);
 
     if (state.kitaMode === "waterfall") {
       const r0 = +(k.first_rate * 100).toFixed(3);
@@ -2219,28 +2611,26 @@ JS_TEXT = """
 
       const baseBar = [0, Math.min(r0, afterStruct), Math.min(afterStruct, r1), 0];
       const valBar = [
-        { value: r0, itemStyle: { color: C.blue, borderRadius: [4, 4, 0, 0] } },
+        { value: r0, itemStyle: { color: C.indigo, borderRadius: [3, 3, 0, 0] } },
         {
           value: Math.abs(sEff),
           raw: sEff,
-          itemStyle: { color: sEff <= 0 ? C.emerald : C.coral, borderRadius: 4 }
+          itemStyle: { color: sEff <= 0 ? C.teal : C.crimson, borderRadius: 3 }
         },
         {
           value: Math.abs(rEff),
           raw: rEff,
-          itemStyle: { color: rEff <= 0 ? C.emerald : C.coral, borderRadius: 4 }
+          itemStyle: { color: rEff <= 0 ? C.teal : C.crimson, borderRadius: 3 }
         },
-        { value: r1, itemStyle: { color: "#1E40AF", borderRadius: [4, 4, 0, 0] } }
+        { value: r1, itemStyle: { color: "#312E81", borderRadius: [3, 3, 0, 0] } }
       ];
       const opt = {
-        animationDuration: 350,
+        animationDuration: 320,
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
           confine: true,
-          backgroundColor: "rgba(15, 23, 42, 0.94)",
-          borderColor: "#334155",
-          textStyle: { color: "#F8FAFC", fontSize: 12 },
+          ...TIP_STYLE,
           formatter: (params) => {
             const p = params[1];
             if (!p) return "";
@@ -2252,7 +2642,7 @@ JS_TEXT = """
             return "<b>" + p.name + "</b><br/>数值：<b>" + txt + "</b>";
           }
         },
-        grid: { top: 54, left: 66, right: 56, bottom: 64 },
+        grid: { top: 40, left: 54, right: 24, bottom: 48 },
         xAxis: {
           type: "category",
           data: [
@@ -2262,16 +2652,22 @@ JS_TEXT = """
             "Block 5 期末"
           ],
           axisLine: { lineStyle: { color: C.axisLine } },
-          axisLabel: { color: "#334155", fontSize: 11.5 }
+          axisTick: { show: false },
+          axisLabel: { color: "#334155", fontSize: 11, interval: 0 }
         },
         yAxis: {
           type: "value",
           name: "欺诈率 (%)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
           max: 4.5,
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         series: [
           {
@@ -2286,13 +2682,14 @@ JS_TEXT = """
             name: "数值",
             type: "bar",
             stack: "wf",
-            barMaxWidth: 46,
+            barMaxWidth: 44,
             data: valBar,
             label: {
               show: true,
               position: "top",
-              fontSize: 11.5,
+              fontSize: 11,
               fontWeight: 600,
+              fontFamily: FONT_MONO,
               color: C.ink,
               formatter: (p) => {
                 const d = valBar[p.dataIndex];
@@ -2309,14 +2706,12 @@ JS_TEXT = """
     } else if (state.kitaMode === "product") {
       const prods = k.products;
       const opt = {
-        animationDuration: 300,
+        animationDuration: 280,
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
           confine: true,
-          backgroundColor: "rgba(15, 23, 42, 0.94)",
-          borderColor: "#334155",
-          textStyle: { color: "#F8FAFC", fontSize: 12 },
+          ...TIP_STYLE,
           formatter: (params) => {
             const p = prods[params[0].dataIndex];
             return (
@@ -2329,38 +2724,39 @@ JS_TEXT = """
           }
         },
         legend: {
-          bottom: 6,
+          top: 4,
           left: "center",
-          textStyle: { color: "#334155", fontSize: 11.5 }
+          textStyle: { color: "#475569", fontSize: 11 }
         },
-        grid: { top: 54, left: 66, right: 56, bottom: 68 },
+        grid: { top: 44, left: 54, right: 24, bottom: 44 },
         xAxis: {
           type: "category",
           data: prods.map((p) => "产品 " + p.product),
           axisLine: { lineStyle: { color: C.axisLine } },
-          axisLabel: { color: "#334155", fontSize: 11.5 }
+          axisTick: { show: false },
+          axisLabel: { color: "#334155", fontSize: 11, interval: 0 }
         },
         yAxis: {
           type: "value",
           name: "贡献 (pp)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         series: [
           {
             name: "结构效应 (pp)",
             type: "bar",
-            barMaxWidth: 24,
-            itemStyle: { color: C.emerald, borderRadius: [3, 3, 0, 0] },
+            barMaxWidth: 22,
+            itemStyle: { color: C.teal, borderRadius: [2, 2, 0, 0] },
             data: prods.map((p) => +(p.struct * 100).toFixed(3))
           },
           {
             name: "费率效应 (pp)",
             type: "bar",
-            barMaxWidth: 24,
-            itemStyle: { color: C.coral, borderRadius: [3, 3, 0, 0] },
+            barMaxWidth: 22,
+            itemStyle: { color: C.crimson, borderRadius: [2, 2, 0, 0] },
             data: prods.map((p) => +(p.rate * 100).toFixed(3))
           }
         ]
@@ -2369,14 +2765,12 @@ JS_TEXT = """
     } else {
       const tr = k.trajectory;
       const opt = {
-        animationDuration: 300,
+        animationDuration: 280,
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
           confine: true,
-          backgroundColor: "rgba(15, 23, 42, 0.94)",
-          borderColor: "#334155",
-          textStyle: { color: "#F8FAFC", fontSize: 12 },
+          ...TIP_STYLE,
           formatter: (params) => {
             const t = tr[params[0].dataIndex];
             return (
@@ -2389,47 +2783,48 @@ JS_TEXT = """
           }
         },
         legend: {
-          bottom: 6,
+          top: 4,
           left: "center",
-          textStyle: { color: "#334155", fontSize: 11.5 }
+          textStyle: { color: "#475569", fontSize: 11 }
         },
-        grid: { top: 54, left: 66, right: 56, bottom: 68 },
+        grid: { top: 44, left: 54, right: 24, bottom: 44 },
         xAxis: {
           type: "category",
           data: tr.map((t) => t.label),
           axisLine: { lineStyle: { color: C.axisLine } },
-          axisLabel: { color: "#334155", fontSize: 11 }
+          axisTick: { show: false },
+          axisLabel: { color: "#334155", fontSize: 10.5, fontFamily: FONT_MONO, interval: 0 }
         },
         yAxis: {
           type: "value",
           name: "变化 (pp)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11 },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         series: [
           {
             name: "结构效应 (pp)",
             type: "bar",
             barMaxWidth: 20,
-            itemStyle: { color: C.emerald, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: C.teal, borderRadius: [2, 2, 0, 0] },
             data: tr.map((t) => +(t.struct * 100).toFixed(3))
           },
           {
             name: "费率效应 (pp)",
             type: "bar",
             barMaxWidth: 20,
-            itemStyle: { color: C.coral, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: C.crimson, borderRadius: [2, 2, 0, 0] },
             data: tr.map((t) => +(t.rate * 100).toFixed(3))
           },
           {
             name: "总变化 (pp)",
             type: "line",
             symbol: "circle",
-            symbolSize: 7,
-            lineStyle: { color: C.blue, width: 2 },
-            itemStyle: { color: C.blue },
+            symbolSize: 6.5,
+            lineStyle: { color: C.indigo, width: 2 },
+            itemStyle: { color: C.indigo },
             data: tr.map((t) => +(t.total * 100).toFixed(3))
           }
         ]
@@ -2443,11 +2838,11 @@ JS_TEXT = """
       ? DATA.month_mix
       : DATA.month_mix.filter((b) => b.complete);
     const prodColors = {
-      W: "#93C5FD",
-      C: "#E11D48",
-      R: "#2563EB",
-      H: "#F59E0B",
-      S: "#059669"
+      W: C.indigoPale,
+      C: C.crimson,
+      R: C.indigo,
+      H: C.amber,
+      S: C.teal
     };
     const prods = ["W", "C", "R", "H", "S"];
     const xLabels = blocks.map(
@@ -2457,31 +2852,29 @@ JS_TEXT = """
       name: "产品 " + p,
       type: "bar",
       stack: "mix",
-      barMaxWidth: 38,
+      barMaxWidth: 36,
       itemStyle: { color: prodColors[p] },
       data: blocks.map((b) => +((b.products[p]?.share || 0) * 100).toFixed(2))
     }));
     series.push({
-      name: "块总体欺诈率",
+      name: "总体欺诈率",
       type: "line",
       yAxisIndex: 1,
       symbol: "circle",
-      symbolSize: 7,
-      lineStyle: { color: C.ink, width: 2.2 },
-      itemStyle: { color: C.ink, borderColor: "#FFFFFF", borderWidth: 1.5 },
+      symbolSize: 6.5,
+      lineStyle: { color: C.ink, width: 2 },
+      itemStyle: { color: C.ink, borderColor: "#FFFFFF", borderWidth: 1.4 },
       data: blocks.map((b) => +(b.rate * 100).toFixed(2)),
       z: 8
     });
 
     const opt = {
-      animationDuration: 300,
+      animationDuration: 280,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const b = blocks[params[0].dataIndex];
           if (!b) return "";
@@ -2501,39 +2894,50 @@ JS_TEXT = """
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        itemWidth: 12,
+        itemWidth: 11,
         itemHeight: 8,
-        itemGap: 12,
-        textStyle: { color: "#334155", fontSize: 11 }
+        itemGap: 10,
+        textStyle: { color: "#475569", fontSize: 10.5 }
       },
-      grid: { top: 54, left: 64, right: 62, bottom: 72 },
+      grid: { top: 44, left: 54, right: 54, bottom: 44 },
       xAxis: {
         type: "category",
         data: xLabels,
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: "#334155", fontSize: 11.5 }
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 10.5, fontFamily: FONT_MONO, interval: 0 }
       },
       yAxis: [
         {
           type: "value",
-          name: "交易占比 (%)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
+          name: "占比 (%)",
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
           min: 0,
           max: 100,
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         {
           type: "value",
           name: "欺诈率 (%)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
           min: 0,
           max: 5.5,
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
           splitLine: { show: false }
         }
       ],
@@ -2544,18 +2948,50 @@ JS_TEXT = """
 
   function renderStratTable() {
     const sc = DATA.meta.structure_check;
+    const totalTx = DATA.meta.total_tx;
+    const totalAmt = DATA.meta.fraud_amount;
+    const pW = DATA.products.find((p) => p.product === "W");
+    const pC = DATA.products.find((p) => p.product === "C");
+    const liftC = pC ? pC.rate / DATA.meta.fraud_rate : 0;
+
     document.getElementById("strat-sub").textContent =
       "识别结构混杂：地址缺失样本中 " + fmtPct(sc.c_share_of_addr_missing) +
       " 为产品 C（共 " + fmtInt(sc.addr_missing_and_c) + " 笔）";
-    document.getElementById("strat-callout").innerHTML =
-      "<strong>结构混杂结论：</strong>产品 W 占总交易 74.5%、欺诈损失 66.6%，但欺诈率仅 2.04%；" +
-      "产品 C 占总交易 11.6%，欺诈率高达 11.69%（Lift 3.34x）。在产品 W 内部，地址缺失仅 244 笔且欺诈率无显著差异（p = 0.99）；" +
-      "在非 W 产品内部，地址缺失欺诈率 11.82% 显著高于非缺失 4.63%，邮箱一致欺诈率 9.65% 显著高于不一致 2.87%。";
+
+    const findS = (st, dim, seg) =>
+      DATA.stratified.find(
+        (x) => x.stratum === st && x.dim === dim && x.seg === seg
+      );
+    const wMiss = findS("W", "addr_missing", "缺失");
+    const nwMiss = findS("非 W", "addr_missing", "缺失");
+    const nwOk = findS("非 W", "addr_missing", "非缺失");
+    const nwSame = findS("非 W", "email_match", "一致");
+    const nwDiff = findS("非 W", "email_match", "不一致");
+
+    let callout = "<strong>结构混杂结论：</strong>";
+    if (pW && pC) {
+      callout +=
+        "产品 W 占总交易 " + fmtPct(pW.n / totalTx) +
+        "、欺诈损失 " + fmtPct(pW.amt / totalAmt) +
+        "，欺诈率 " + fmtPct(pW.rate) + "；产品 C 占总交易 " +
+        fmtPct(pC.n / totalTx) + "，欺诈率 " + fmtPct(pC.rate) +
+        "（Lift " + liftC.toFixed(2) + "x）。";
+    }
+    if (wMiss && nwMiss && nwOk) {
+      callout +=
+        "在产品 W 内部，地址缺失仅 " + fmtInt(wMiss.n) + " 笔（p = " +
+        fmtPval(wMiss.p) + "）；在非 W 产品内部，地址缺失欺诈率 " +
+        fmtPct(nwMiss.rate) + " 显著高于非缺失 " + fmtPct(nwOk.rate) + "。";
+    }
+    if (nwSame && nwDiff) {
+      callout +=
+        "邮箱一致在非 W 层内欺诈率 " + fmtPct(nwSame.rate) +
+        "，显著高于不一致 " + fmtPct(nwDiff.rate) + "。";
+    }
+    document.getElementById("strat-callout").innerHTML = callout;
 
     const tbl = document.getElementById("tbl-strat");
     if (state.stratTab === "product") {
-      const totalTx = DATA.meta.total_tx;
-      const totalAmt = DATA.meta.fraud_amount;
       const head =
         "<thead><tr><th>产品代码</th><th class='r'>交易笔数</th>" +
         "<th class='r'>交易占比</th><th class='r'>欺诈笔数</th>" +
@@ -2564,15 +3000,19 @@ JS_TEXT = """
       const body = DATA.products
         .map(
           (p) =>
-            "<tr><td><strong>" + esc(p.product) + "</strong></td>" +
-            "<td class='r'>" + fmtInt(p.n) + "</td>" +
-            "<td class='r'>" + fmtPct(p.n / totalTx) + "</td>" +
-            "<td class='r'>" + fmtInt(p.frauds) + "</td>" +
+            "<tr><td class='mono strong-ink'>" + esc(p.product) + "</td>" +
+            "<td class='r mono'>" + fmtInt(p.n) + "</td>" +
+            "<td class='r mono'>" + fmtPct(p.n / totalTx) + "</td>" +
+            "<td class='r mono'>" + fmtInt(p.frauds) + "</td>" +
             "<td class='r'><span class='pill " +
-            (p.rate > 0.05 ? "pill-coral" : p.rate > 0.035 ? "pill-amber" : "pill-blue") +
+            (p.rate > 0.05
+              ? "pill-crimson"
+              : p.rate > 0.035
+                ? "pill-amber"
+                : "pill-indigo") +
             "'>" + fmtPct(p.rate) + "</span></td>" +
-            "<td class='r'>" + fmtMoneyExact(p.amt) + "</td>" +
-            "<td class='r'>" + fmtPct(p.amt / totalAmt) + "</td></tr>"
+            "<td class='r mono'>" + fmtMoneyExact(p.amt) + "</td>" +
+            "<td class='r mono'>" + fmtPct(p.amt / totalAmt) + "</td></tr>"
         )
         .join("");
       tbl.innerHTML = head + "<tbody>" + body + "</tbody>";
@@ -2589,17 +3029,17 @@ JS_TEXT = """
             (r.stratum === "总体"
               ? "pill-slate"
               : r.stratum === "W"
-                ? "pill-blue"
-                : "pill-coral") +
+                ? "pill-indigo"
+                : "pill-crimson") +
             "'>" + esc(r.stratum) + "</span></td>" +
             "<td>" + esc(r.dim_label) + "</td>" +
-            "<td>" + esc(r.seg) + "</td>" +
-            "<td class='r'>" + fmtInt(r.n) + "</td>" +
-            "<td class='r'>" + fmtPct(r.share) + "</td>" +
-            "<td class='r'><strong>" + fmtPct(r.rate) + "</strong></td>" +
-            "<td class='r'>" + r.lift.toFixed(2) + "x</td>" +
-            "<td class='r'>" + fmtPct(r.loss_share) + "</td>" +
-            "<td class='r'>" + fmtPval(r.p) + "</td></tr>"
+            "<td class='strong-ink'>" + esc(r.seg) + "</td>" +
+            "<td class='r mono'>" + fmtInt(r.n) + "</td>" +
+            "<td class='r mono'>" + fmtPct(r.share) + "</td>" +
+            "<td class='r mono'><strong>" + fmtPct(r.rate) + "</strong></td>" +
+            "<td class='r mono'>" + r.lift.toFixed(2) + "x</td>" +
+            "<td class='r mono'>" + fmtPct(r.loss_share) + "</td>" +
+            "<td class='r mono'>" + fmtPval(r.p) + "</td></tr>"
         )
         .join("");
       tbl.innerHTML = head + "<tbody>" + body + "</tbody>";
@@ -2611,60 +3051,70 @@ JS_TEXT = """
     const top20 = DATA.pareto_top20;
     const top20Loss = top20[top20.length - 1]?.cum_loss || 0;
     const top20Tx = top20[top20.length - 1]?.cum_tx || 0;
-    const topBand = DATA.amount_bands
-      .slice()
-      .sort((a, b) => b.amt - a.amt)[0];
+    const coreCum = top20[m.pareto_80_combos - 1]?.cum_loss || 0;
+    const topBand = DATA.amount_bands.slice().sort((a, b) => b.amt - a.amt)[0];
+    const maxRateBand = DATA.amount_bands.slice().sort((a, b) => b.rate - a.rate)[0];
 
-    const kpis = [
+    renderLedger("par-kpis", [
       {
-        label: "80% 损失所需组合",
+        label: "80% 损失组合数",
         value: m.pareto_80_combos + " 个",
-        foot: "全部共 " + m.pareto_total_combos + " 个非零组合",
-        accent: C.blue
+        foot: "共 " + m.pareto_total_combos + " 非零组合",
+        accent: C.indigo
       },
       {
-        label: "80% 损失对应交易比",
+        label: "对应交易占比",
         value: fmtPct(m.pareto_80_tx_share),
-        foot: "高度集中于少数产品×卡×金额段",
-        accent: C.emerald
+        foot: "高度集中头部",
+        accent: C.teal
       },
       {
-        label: "Top 20 累计损失占比",
+        label: "Top 20 损失占比",
         value: fmtPct(top20Loss),
-        foot: "覆盖全量交易 " + fmtPct(top20Tx),
-        accent: C.coral
+        foot: "交易 " + fmtPct(top20Tx),
+        accent: C.crimson
       },
       {
-        label: "最大损失金额区间",
+        label: "最大损失金额段",
         value: topBand.band,
-        foot: "损失 " + fmtMoney(topBand.amt) + "（欺诈率 " +
-          fmtPct(topBand.rate) + "）",
+        foot: fmtMoney(topBand.amt) + " · " + fmtPct(topBand.rate),
         accent: C.amber
       }
-    ];
-    document.getElementById("par-kpis").innerHTML = kpis
-      .map(
-        (k) =>
-          '<div class="kpi-card" style="--accent:' + k.accent + '">' +
-          '<div class="kpi-label">' + k.label + "</div>" +
-          '<div class="kpi-value">' + k.value + "</div>" +
-          '<div class="kpi-foot">' + k.foot + "</div></div>"
-      )
+    ]);
+
+    const maxLoss = top20[0]?.loss || 1;
+    document.getElementById("par-top5").innerHTML = top20
+      .slice(0, 5)
+      .map((item) => {
+        const w = Math.max(6, Math.round((item.loss / maxLoss) * 100));
+        return (
+          '<div class="top-item">' +
+          '<div class="top-item-head">' +
+          '<span class="top-item-name"><span class="pill pill-indigo">#' +
+          item.rank + "</span> " + esc(item.combo) + "</span>" +
+          '<span class="top-item-meta">' + fmtMoney(item.loss) +
+          " · " + fmtPct(item.cum_loss) + "</span></div>" +
+          '<div class="bar-track"><div class="bar-fill" style="width:' +
+          w + '%"></div></div></div>'
+        );
+      })
       .join("");
 
     document.getElementById("par-sub").textContent =
-      "深蓝柱为覆盖前 80% 欺诈损失的核心 " + m.pareto_80_combos +
-      " 组组合（累计损失 81.28%），Top 20 累计贡献 " + fmtPct(top20Loss);
+      "靛蓝柱为覆盖前 80% 欺诈损失的核心 " + m.pareto_80_combos +
+      " 组（累计 " + fmtPct(coreCum) + "），Top 20 累计贡献 " + fmtPct(top20Loss);
+
+    document.getElementById("amt-sub").textContent =
+      "最高欺诈率区间 " + maxRateBand.band + "（" + fmtPct(maxRateBand.rate) +
+      "），最大绝对损失区间 " + topBand.band + "（" + fmtMoney(topBand.amt) + "）";
 
     const parOpt = {
-      animationDuration: 350,
+      animationDuration: 320,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const item = top20[params[0].dataIndex];
           if (!item) return "";
@@ -2678,42 +3128,48 @@ JS_TEXT = """
         }
       },
       legend: {
-        top: 6,
+        top: 4,
         left: "center",
-        itemWidth: 14,
+        itemWidth: 12,
         itemHeight: 8,
-        itemGap: 18,
-        textStyle: { color: "#334155", fontSize: 11.5 }
+        itemGap: 16,
+        textStyle: { color: "#475569", fontSize: 11 }
       },
-      grid: { top: 64, left: 72, right: 66, bottom: 96 },
+      grid: { top: 44, left: 60, right: 56, bottom: 92 },
       xAxis: {
         type: "category",
         data: top20.map((x) => x.combo),
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: {
-          color: "#334155",
-          fontSize: 10.5,
-          interval: 0,
-          rotate: 35
-        }
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 10, interval: 0, rotate: 38 }
       },
       yAxis: [
         {
           type: "value",
           name: "损失 ($k)",
-          nameGap: 14,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "${value}k" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "${value}k"
+          },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         {
           type: "value",
           name: "累计占比 (%)",
-          nameGap: 14,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
           min: 0,
           max: 100,
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
           splitLine: { show: false }
         }
       ],
@@ -2721,12 +3177,12 @@ JS_TEXT = """
         {
           name: "单组合欺诈损失 ($k)",
           type: "bar",
-          barMaxWidth: 26,
+          barMaxWidth: 24,
           data: top20.map((x) => ({
             value: +(x.loss / 1000).toFixed(1),
             itemStyle: {
-              color: x.rank <= m.pareto_80_combos ? C.blue : C.skySoft,
-              borderRadius: [4, 4, 0, 0]
+              color: x.rank <= m.pareto_80_combos ? C.indigo : C.indigoPale,
+              borderRadius: [3, 3, 0, 0]
             }
           }))
         },
@@ -2735,19 +3191,23 @@ JS_TEXT = """
           type: "line",
           yAxisIndex: 1,
           symbol: "circle",
-          symbolSize: 6,
-          lineStyle: { color: C.coral, width: 2.3 },
-          itemStyle: { color: C.coral },
+          symbolSize: 5.5,
+          lineStyle: { color: C.crimson, width: 2.1 },
+          itemStyle: { color: C.crimson },
           data: top20.map((x) => +(x.cum_loss * 100).toFixed(2)),
           markLine: {
             symbol: "none",
             silent: true,
-            lineStyle: { color: C.emerald, type: "dashed", width: 1.4 },
+            lineStyle: { color: C.teal, type: "dashed", width: 1.3 },
             label: {
               formatter: "80% 损失线",
-              position: "insideEndTop",
-              color: C.emerald,
-              fontSize: 11
+              position: "insideMiddleTop",
+              color: C.teal,
+              fontSize: 10.5,
+              fontFamily: FONT_MONO,
+              backgroundColor: "rgba(255,255,255,0.92)",
+              padding: [1, 5],
+              borderRadius: 2
             },
             data: [{ yAxis: 80 }]
           }
@@ -2757,7 +3217,7 @@ JS_TEXT = """
           type: "line",
           yAxisIndex: 1,
           symbol: "none",
-          lineStyle: { color: C.amber, width: 1.8, type: "dashed" },
+          lineStyle: { color: C.amber, width: 1.6, type: "dashed" },
           itemStyle: { color: C.amber },
           data: top20.map((x) => +(x.cum_tx * 100).toFixed(2))
         }
@@ -2766,55 +3226,65 @@ JS_TEXT = """
     setChart("chart-pareto", parOpt);
 
     const ab = DATA.amount_bands;
+    const baseRatePct = +(m.fraud_rate * 100).toFixed(2);
     const amtOpt = {
-      animationDuration: 300,
+      animationDuration: 280,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const r = ab[params[0].dataIndex];
           return (
             "<b>金额段 " + esc(r.band) + "</b><br/>" +
-            "交易笔数：<b>" + fmtInt(r.n) + "</b>（欺诈 " + fmtInt(r.frauds) + "）<br/>" +
+            "交易 / 欺诈：<b>" + fmtInt(r.n) + " / " + fmtInt(r.frauds) + "</b><br/>" +
             "欺诈率：<b>" + fmtPct(r.rate) + "</b><br/>" +
-            "欺诈损失：<b>" + fmtMoneyExact(r.amt) + "</b>（占比 " +
+            "欺诈损失：<b>" + fmtMoneyExact(r.amt) + "</b>（" +
             fmtPct(r.amt / m.fraud_amount) + "）"
           );
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        textStyle: { color: "#334155", fontSize: 11.5 }
+        textStyle: { color: "#475569", fontSize: 11 }
       },
-      grid: { top: 56, left: 68, right: 62, bottom: 70 },
+      grid: { top: 44, left: 58, right: 52, bottom: 40 },
       xAxis: {
         type: "category",
         data: ab.map((x) => x.band),
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: "#334155", fontSize: 11.5 }
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 10.5, fontFamily: FONT_MONO, interval: 0 }
       },
       yAxis: [
         {
           type: "value",
           name: "欺诈损失 ($k)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "${value}k" },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "${value}k"
+          },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         {
           type: "value",
           name: "欺诈率 (%)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
           min: 0,
           max: 8,
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "{value}%"
+          },
           splitLine: { show: false }
         }
       ],
@@ -2823,7 +3293,7 @@ JS_TEXT = """
           name: "欺诈损失金额 ($k)",
           type: "bar",
           barMaxWidth: 32,
-          itemStyle: { color: C.blue, borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: C.indigo, borderRadius: [3, 3, 0, 0] },
           data: ab.map((x) => +(x.amt / 1000).toFixed(1))
         },
         {
@@ -2831,25 +3301,22 @@ JS_TEXT = """
           type: "line",
           yAxisIndex: 1,
           symbol: "circle",
-          symbolSize: 8,
-          lineStyle: { color: C.coral, width: 2.3 },
-          itemStyle: {
-            color: C.coral,
-            borderColor: "#FFFFFF",
-            borderWidth: 1.5
-          },
+          symbolSize: 7,
+          lineStyle: { color: C.crimson, width: 2.2 },
+          itemStyle: { color: C.crimson, borderColor: "#FFFFFF", borderWidth: 1.4 },
           data: ab.map((x) => +(x.rate * 100).toFixed(2)),
           markLine: {
             symbol: "none",
             silent: true,
             lineStyle: { color: C.slate, type: "dashed", width: 1.2 },
             label: {
-              formatter: "总体 3.50%",
+              formatter: "总体 " + baseRatePct.toFixed(2) + "%",
               position: "insideEndTop",
               color: C.slate,
-              fontSize: 11
+              fontSize: 10.5,
+              fontFamily: FONT_MONO
             },
-            data: [{ yAxis: +(m.fraud_rate * 100).toFixed(2) }]
+            data: [{ yAxis: baseRatePct }]
           }
         }
       ]
@@ -2891,45 +3358,45 @@ JS_TEXT = """
         rawCells.push({ xi, yi, val, rec });
       });
     });
-    const threshold = state.hmMode === "rate" ? 11.5 : maxVal * 0.45;
+    const threshold = state.hmMode === "rate" ? 11 : maxVal * 0.45;
     const cells = rawCells.map((c) => ({
       value: [c.xi, c.yi, c.val],
       rec: c.rec,
-      label: { color: c.val >= threshold ? "#FFFFFF" : "#0F172A" }
+      label: { color: c.val >= threshold ? "#FFFFFF" : C.ink }
     }));
 
     const opt = {
-      animationDuration: 300,
+      animationDuration: 280,
       tooltip: {
         position: "top",
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (p) => {
           const r = p.data.rec;
           if (!r) return "";
           return (
             "<b>" + esc(r.email) + " × " + esc(r.device_label) + "</b><br/>" +
-            "交易笔数：<b>" + fmtInt(r.n) + "</b>（欺诈 " + fmtInt(r.frauds) + "）<br/>" +
+            "交易 / 欺诈：<b>" + fmtInt(r.n) + " / " + fmtInt(r.frauds) + "</b><br/>" +
             "欺诈率：<b>" + fmtPct(r.rate) + "</b><br/>" +
             "欺诈损失：<b>" + fmtMoneyExact(r.amt) + "</b>"
           );
         }
       },
-      grid: { top: 20, left: 112, right: 24, bottom: 72 },
+      grid: { top: 14, left: 108, right: 20, bottom: 64 },
       xAxis: {
         type: "category",
         data: devLabels,
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: C.ink, fontSize: 11.5, fontWeight: 500 },
+        axisTick: { show: false },
+        axisLabel: { color: C.ink, fontSize: 11, fontWeight: 600 },
         splitArea: { show: true }
       },
       yAxis: {
         type: "category",
         data: emails,
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: "#334155", fontSize: 11 },
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 10.5, fontFamily: FONT_MONO },
         splitArea: { show: true }
       },
       visualMap: {
@@ -2937,16 +3404,16 @@ JS_TEXT = """
         max: state.hmMode === "rate" ? 20 : Math.ceil(maxVal / 50) * 50,
         orient: "horizontal",
         left: "center",
-        bottom: 8,
-        itemWidth: 12,
+        bottom: 6,
+        itemWidth: 11,
         itemHeight: 160,
         text: state.hmMode === "rate" ? ["高风险 20%", "0%"] : ["高损失", "$0k"],
-        textStyle: { color: C.slate, fontSize: 11 },
+        textStyle: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
         inRange: {
           color:
             state.hmMode === "rate"
-              ? ["#EFF6FF", "#BFDBFE", "#FDE68A", "#FB7185", "#BE123C"]
-              : ["#EFF6FF", "#BFDBFE", "#60A5FA", "#2563EB", "#1E3A8A"]
+              ? ["#EEF2FF", "#C7D2FE", "#FDE68A", "#FB7185", "#BE123C"]
+              : ["#EEF2FF", "#C7D2FE", "#818CF8", "#4338CA", "#312E81"]
         }
       },
       series: [
@@ -2957,6 +3424,7 @@ JS_TEXT = """
           label: {
             show: true,
             fontSize: 10.5,
+            fontFamily: FONT_MONO,
             formatter: (p) => {
               const v = p.value[2];
               return state.hmMode === "rate" ? v.toFixed(1) + "%" : "$" + v.toFixed(1) + "k";
@@ -2986,21 +3454,21 @@ JS_TEXT = """
     const body = rows
       .map(
         (r) =>
-          "<tr><td><strong>" + esc(r.email) + "</strong></td>" +
+          "<tr><td class='mono strong-ink'>" + esc(r.email) + "</td>" +
           "<td><span class='pill " +
           (r.device === "mobile"
-            ? "pill-coral"
+            ? "pill-crimson"
             : r.device === "desktop"
-              ? "pill-blue"
+              ? "pill-indigo"
               : "pill-slate") +
           "'>" + esc(r.device_label) + "</span></td>" +
-          "<td class='r'>" + fmtInt(r.n) + "</td>" +
-          "<td class='r'>" + fmtInt(r.frauds) + "</td>" +
-          "<td class='r'><strong style='color:" +
-          (r.rate >= 0.1 ? C.coral : r.rate >= 0.05 ? C.amber : C.ink) +
+          "<td class='r mono'>" + fmtInt(r.n) + "</td>" +
+          "<td class='r mono'>" + fmtInt(r.frauds) + "</td>" +
+          "<td class='r mono'><strong style='color:" +
+          (r.rate >= 0.1 ? C.crimson : r.rate >= 0.05 ? C.amber : C.ink) +
           "'>" + fmtPct(r.rate) + "</strong></td>" +
-          "<td class='r'>" + fmtMoneyExact(r.amt) + "</td>" +
-          "<td class='r'>" + fmtPct(r.amt / totalAmt) + "</td></tr>"
+          "<td class='r mono'>" + fmtMoneyExact(r.amt) + "</td>" +
+          "<td class='r mono'>" + fmtPct(r.amt / totalAmt) + "</td></tr>"
       )
       .join("");
     document.getElementById("tbl-email-device").innerHTML =
@@ -3010,132 +3478,144 @@ JS_TEXT = """
   function renderRulesView() {
     const m = DATA.meta;
     const hold = m.periods.holdout;
-    const cap3 = DATA.capacities.find((c) => c.label === "3%") || DATA.capacities[1];
+    const disc = m.periods.discovery;
+    const pol = m.policy;
+    const caps = DATA.capacities;
+    const cap3 = caps.find((c) => c.label === "3%") || caps[1];
+
     document.getElementById("rule-subtitle").textContent =
       "发现期（Block 0–3）冻结 " + m.rule_queue_size + " 条高 Lift 优先级规则，" +
-      "留出期（Block 4–6，62 天）按日容量上限动态排单回测。";
+      "留出期（Block 4–6，" + hold.days + " 天）按日容量上限动态排单回测。";
 
-    const kpis = [
+    renderLedger("rule-kpis", [
       {
-        label: "留出期交易 / 欺诈",
+        label: "留出期交易量",
         value: fmtInt(hold.transactions),
-        foot: "欺诈 " + fmtInt(cap3.test_frauds) + " 笔（" +
-          fmtPct(hold.fraud_rate) + "）· " + fmtMoney(hold.fraud_amount),
-        accent: C.blue
+        foot: "欺诈 " + fmtInt(cap3.test_frauds) + " · " + fmtPct(hold.fraud_rate),
+        accent: C.indigo
       },
       {
         label: "冻结规则队列",
         value: m.rule_queue_size + " 条",
-        foot: "由 " + m.rule_candidates + " 条候选规则增量筛选冻结",
-        accent: C.emerald
+        foot: "候选 " + m.rule_candidates + " 条筛选",
+        accent: C.teal
       },
       {
-        label: "留出期队列命中池",
-        value: fmtInt(cap3.hit) + " 笔",
-        foot: "占留出期总交易 " + fmtPct(cap3.hit / hold.transactions),
+        label: "队列命中池",
+        value: fmtInt(cap3.hit),
+        foot: "占留出期 " + fmtPct(cap3.hit / hold.transactions),
         accent: C.amber
       },
       {
-        label: "3% 容量参考表现",
+        label: "3% 档精确率",
         value: fmtPct(cap3.precision),
-        foot: "召回 " + fmtPct(cap3.recall) + " · 金额覆盖 " +
-          fmtPct(cap3.amt_cov) + " · 打扰 " + fmtPct(cap3.disturb),
-        accent: C.coral
+        foot: "召回 " + fmtPct(cap3.recall) + " · 打扰 " + fmtPct(cap3.disturb),
+        accent: C.crimson
       }
-    ];
-    document.getElementById("rule-kpis").innerHTML = kpis
-      .map(
-        (k) =>
-          '<div class="kpi-card" style="--accent:' + k.accent + '">' +
-          '<div class="kpi-label">' + k.label + "</div>" +
-          '<div class="kpi-value">' + k.value + "</div>" +
-          '<div class="kpi-foot">' + k.foot + "</div></div>"
-      )
-      .join("");
+    ]);
 
-    const caps = DATA.capacities;
-    const capLabels = caps.map(
-      (c) => c.label + " 容量 (" + fmtInt(c.reviewed) + "笔)"
-    );
+    const lifts = caps.map((c) => c.frauds / c.rand_frauds);
+    const minLift = Math.min(...lifts).toFixed(2);
+    const maxLift = Math.max(...lifts).toFixed(2);
+    document.getElementById("rule-policy-kv").innerHTML =
+      '<div class="kv-row"><span class="kv-k">策略版本</span>' +
+      '<span class="kv-v">v' + pol.version + "</span></div>" +
+      '<div class="kv-row"><span class="kv-k">发现期窗口</span>' +
+      '<span class="kv-v">Block ' + pol.discovery_blocks.join(",") +
+      " (" + disc.days + "d)</span></div>" +
+      '<div class="kv-row"><span class="kv-k">留出期起点</span>' +
+      '<span class="kv-v">Block ≥ ' + pol.test_block_minimum +
+      " (" + hold.days + "d)</span></div>" +
+      '<div class="kv-row"><span class="kv-k">留出期损失总额</span>' +
+      '<span class="kv-v">' + fmtMoneyExact(hold.fraud_amount) + "</span></div>" +
+      '<div class="kv-row"><span class="kv-k">相对随机增益</span>' +
+      '<span class="kv-v" style="color:' + C.teal + '">' +
+      minLift + "x – " + maxLift + "x</span></div>";
+
+    const capLabels = caps.map((c) => c.label + " (" + fmtInt(c.reviewed) + "笔)");
     const capOpt = {
-      animationDuration: 350,
+      animationDuration: 320,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const c = caps[params[0].dataIndex];
           return (
-            "<b>" + c.label + " 日复核容量</b>（复核 " + fmtInt(c.reviewed) + " 笔）<br/>" +
+            "<b>" + c.label + " 日复核容量</b>（" + fmtInt(c.reviewed) + " 笔）<br/>" +
             "精确率：<b>" + fmtPct(c.precision) + "</b><br/>" +
             "召回率：<b>" + fmtPct(c.recall) + "</b>（捕获 " + fmtInt(c.frauds) + " 笔）<br/>" +
-            "金额覆盖率：<b>" + fmtPct(c.amt_cov) + "</b>（" + fmtMoneyExact(c.amt) + "）<br/>" +
-            "正常交易打扰率：<b>" + fmtPct(c.disturb) + "</b><br/>" +
-            "随机抽检期望金额比：<b>" + fmtPct(c.rand_amt) + "</b>"
+            "金额覆盖：<b>" + fmtPct(c.amt_cov) + "</b>（" + fmtMoneyExact(c.amt) + "）<br/>" +
+            "正常打扰：<b>" + fmtPct(c.disturb) + "</b><br/>" +
+            "随机金额基线：<b>" + fmtPct(c.rand_amt) + "</b>"
           );
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        itemWidth: 12,
+        itemWidth: 11,
         itemHeight: 8,
         itemGap: 12,
-        textStyle: { color: "#334155", fontSize: 11 }
+        textStyle: { color: "#475569", fontSize: 10.5 }
       },
-      grid: { top: 54, left: 64, right: 56, bottom: 72 },
+      grid: { top: 44, left: 54, right: 20, bottom: 38 },
       xAxis: {
         type: "category",
         data: capLabels,
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: "#334155", fontSize: 11.5 }
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 11, fontFamily: FONT_MONO, interval: 0 }
       },
       yAxis: {
         type: "value",
-        name: "指标比例 (%)",
-        nameGap: 16,
-        nameTextStyle: { color: C.slate, fontSize: 11.5 },
+        name: "比例 (%)",
+        nameGap: 10,
+        nameTextStyle: { color: C.slate, fontSize: 10.5 },
         max: 24,
-        axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-        splitLine: { lineStyle: { color: "#EEF2F6" } }
+        axisLabel: {
+          color: C.slate,
+          fontSize: 10.5,
+          fontFamily: FONT_MONO,
+          formatter: "{value}%"
+        },
+        splitLine: { lineStyle: { color: C.gridLine } }
       },
       series: [
         {
           name: "精确率",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.blue, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: C.indigo, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.precision * 100).toFixed(2))
         },
         {
           name: "召回率",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.emerald, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: C.teal, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.recall * 100).toFixed(2))
         },
         {
           name: "金额覆盖",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.amber, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: C.amber, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.amt_cov * 100).toFixed(2))
         },
         {
           name: "正常打扰",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.coral, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: C.crimson, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.disturb * 100).toFixed(2))
         },
         {
           name: "随机金额基线",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.slateLight, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: C.slateLight, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.rand_amt * 100).toFixed(2))
         }
       ]
@@ -3143,91 +3623,131 @@ JS_TEXT = """
     setChart("chart-capacity", capOpt);
 
     const gainOpt = {
-      animationDuration: 350,
+      animationDuration: 300,
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (params) => {
           const c = caps[params[0].dataIndex];
           const lift = (c.frauds / c.rand_frauds).toFixed(2);
           return (
             "<b>" + c.label + " 日复核容量</b><br/>" +
-            "实际捕获欺诈：<b>" + fmtInt(c.frauds) + " 笔</b><br/>" +
-            "随机抽检期望：<b>" + c.rand_frauds.toFixed(1) + " 笔</b><br/>" +
+            "实际捕获：<b>" + fmtInt(c.frauds) + " 笔</b><br/>" +
+            "随机期望：<b>" + c.rand_frauds.toFixed(1) + " 笔</b><br/>" +
             "相对随机增益：<b>" + lift + "x</b><br/>" +
-            "捕获欺诈金额：<b>" + fmtMoneyExact(c.amt) + "</b>"
+            "捕获金额：<b>" + fmtMoneyExact(c.amt) + "</b>"
           );
         }
       },
       legend: {
-        bottom: 6,
+        top: 4,
         left: "center",
-        itemWidth: 12,
+        itemWidth: 11,
         itemHeight: 8,
-        itemGap: 14,
-        textStyle: { color: "#334155", fontSize: 11 }
+        itemGap: 10,
+        textStyle: { color: "#475569", fontSize: 10.5 }
       },
-      grid: { top: 54, left: 64, right: 64, bottom: 72 },
+      grid: { top: 48, left: 52, right: 56, bottom: 28 },
       xAxis: {
         type: "category",
-        data: capLabels,
+        data: caps.map((c) => c.label),
         axisLine: { lineStyle: { color: C.axisLine } },
-        axisLabel: { color: "#334155", fontSize: 11.5 }
+        axisTick: { show: false },
+        axisLabel: { color: "#334155", fontSize: 11, fontFamily: FONT_MONO, interval: 0 }
       },
       yAxis: [
         {
           type: "value",
           name: "欺诈笔数",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11 },
-          splitLine: { lineStyle: { color: "#EEF2F6" } }
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: { color: C.slate, fontSize: 10.5, fontFamily: FONT_MONO },
+          splitLine: { lineStyle: { color: C.gridLine } }
         },
         {
           type: "value",
-          name: "捕获金额 ($k)",
-          nameGap: 16,
-          nameTextStyle: { color: C.slate, fontSize: 11.5 },
-          axisLabel: { color: C.slate, fontSize: 11, formatter: "${value}k" },
+          name: "金额 ($k)",
+          nameGap: 10,
+          nameTextStyle: { color: C.slate, fontSize: 10.5 },
+          axisLabel: {
+            color: C.slate,
+            fontSize: 10.5,
+            fontFamily: FONT_MONO,
+            formatter: "${value}k"
+          },
           splitLine: { show: false }
         }
       ],
       series: [
         {
-          name: "队列捕获欺诈笔数",
+          name: "队列捕获",
           type: "bar",
-          barMaxWidth: 28,
-          itemStyle: { color: C.blue, borderRadius: [4, 4, 0, 0] },
+          barMaxWidth: 24,
+          itemStyle: { color: C.indigo, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => c.frauds)
         },
         {
-          name: "随机基线期望笔数",
+          name: "随机基线",
           type: "bar",
-          barMaxWidth: 28,
-          itemStyle: { color: C.slateLight, borderRadius: [4, 4, 0, 0] },
+          barMaxWidth: 24,
+          itemStyle: { color: C.slateLight, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +c.rand_frauds.toFixed(1))
         },
         {
-          name: "捕获欺诈金额 ($k)",
+          name: "捕获金额 ($k)",
           type: "line",
           yAxisIndex: 1,
           symbol: "circle",
-          symbolSize: 8,
-          lineStyle: { color: C.emerald, width: 2.3 },
-          itemStyle: {
-            color: C.emerald,
-            borderColor: "#FFFFFF",
-            borderWidth: 1.5
-          },
+          symbolSize: 7,
+          lineStyle: { color: C.teal, width: 2.1 },
+          itemStyle: { color: C.teal, borderColor: "#FFFFFF", borderWidth: 1.4 },
           data: caps.map((c) => +(c.amt / 1000).toFixed(1))
         }
       ]
     };
     setChart("chart-cap-gain", gainOpt);
+
+    const mHead =
+      "<thead><tr><th>日容量</th><th class='r'>复核笔数</th>" +
+      "<th class='r'>捕获欺诈</th><th class='r'>随机期望</th>" +
+      "<th class='r'>增益</th><th class='r'>精确率</th>" +
+      "<th class='r'>召回率</th><th class='r'>金额覆盖</th>" +
+      "<th class='r'>捕获金额</th><th class='r'>打扰率</th></tr></thead>";
+    const mBody = caps
+      .map((c) => {
+        const lift = c.frauds / c.rand_frauds;
+        const cls = c.label === "3%" ? ' class="row-active"' : "";
+        return (
+          "<tr" + cls + "><td class='mono strong-ink'>" + c.label + "</td>" +
+          "<td class='r mono'>" + fmtInt(c.reviewed) + "</td>" +
+          "<td class='r mono'><strong>" + fmtInt(c.frauds) + "</strong></td>" +
+          "<td class='r mono'>" + c.rand_frauds.toFixed(1) + "</td>" +
+          "<td class='r'><span class='pill pill-teal'>" +
+          lift.toFixed(2) + "x</span></td>" +
+          "<td class='r mono'>" + fmtPct(c.precision) + "</td>" +
+          "<td class='r mono'>" + fmtPct(c.recall) + "</td>" +
+          "<td class='r mono'>" + fmtPct(c.amt_cov) + "</td>" +
+          "<td class='r mono'>" + fmtMoney(c.amt) + "</td>" +
+          "<td class='r mono'>" + fmtPct(c.disturb) + "</td></tr>"
+        );
+      })
+      .join("");
+    document.getElementById("tbl-cap-matrix").innerHTML =
+      mHead + "<tbody>" + mBody + "</tbody>";
+
+    const cap5 = caps.find((c) => c.label === "5%");
+    const cap2 = caps.find((c) => c.label === "2%");
+    if (cap2 && cap5) {
+      document.getElementById("rule-cap-note").innerHTML =
+        "<strong>容量边际特征：</strong>从 " + cap2.label + " 扩容至 " + cap5.label +
+        "，留出期复核笔数增加 <strong>" + fmtInt(cap5.reviewed - cap2.reviewed) +
+        "</strong> 笔，多捕获 <strong>" + fmtInt(cap5.frauds - cap2.frauds) +
+        "</strong> 笔欺诈与 <strong>" + fmtMoneyExact(cap5.amt - cap2.amt) +
+        "</strong> 损失，精确率维持在 <strong>" +
+        fmtPct(cap5.precision) + "–" + fmtPct(cap2.precision) + "</strong> 区间。";
+    }
 
     const frozenPts = [];
     const decayPts = [];
@@ -3249,13 +3769,11 @@ JS_TEXT = """
     });
 
     const btOpt = {
-      animationDuration: 350,
+      animationDuration: 320,
       tooltip: {
         trigger: "item",
         confine: true,
-        backgroundColor: "rgba(15, 23, 42, 0.94)",
-        borderColor: "#334155",
-        textStyle: { color: "#F8FAFC", fontSize: 12 },
+        ...TIP_STYLE,
         formatter: (p) => {
           const b = p.data[3];
           if (!b) return "";
@@ -3265,39 +3783,51 @@ JS_TEXT = """
             b.lift_disc.toFixed(2) + "x）<br/>" +
             "留出期精确率：<b>" + fmtPct(b.p_test) + "</b>（变化 " +
             fmtPp(b.delta) + "）<br/>" +
-            "留出期召回 / 金额覆盖：<b>" + fmtPct(b.recall) + "</b> / <b>" +
+            "召回 / 金额覆盖：<b>" + fmtPct(b.recall) + "</b> / <b>" +
             fmtPct(b.amt_cov) + "</b><br/>" +
-            "正常交易打扰率：<b>" + fmtPct(b.disturb) + "</b>"
+            "正常交易打扰：<b>" + fmtPct(b.disturb) + "</b>"
           );
         }
       },
       legend: {
-        bottom: 6,
+        top: 6,
         left: "center",
-        itemGap: 14,
-        textStyle: { color: "#334155", fontSize: 11.5 }
+        itemGap: 20,
+        textStyle: { color: "#475569", fontSize: 11.5 }
       },
-      grid: { top: 54, left: 66, right: 56, bottom: 82 },
+      grid: { top: 52, left: 62, right: 36, bottom: 56 },
       xAxis: {
         type: "value",
         name: "发现期精确率 (%)",
         nameLocation: "middle",
-        nameGap: 28,
+        nameGap: 32,
         nameTextStyle: { color: C.slate, fontSize: 11.5 },
         min: 5,
         max: 30,
-        axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-        splitLine: { lineStyle: { color: "#EEF2F6" } }
+        axisLine: { lineStyle: { color: C.axisLine } },
+        axisLabel: {
+          color: C.slate,
+          fontSize: 11,
+          fontFamily: FONT_MONO,
+          formatter: "{value}%"
+        },
+        splitLine: { lineStyle: { color: C.gridLine } }
       },
       yAxis: {
         type: "value",
         name: "留出期精确率 (%)",
-        nameGap: 16,
+        nameGap: 12,
         nameTextStyle: { color: C.slate, fontSize: 11.5 },
         min: 0,
         max: 38,
-        axisLabel: { color: C.slate, fontSize: 11, formatter: "{value}%" },
-        splitLine: { lineStyle: { color: "#EEF2F6" } }
+        axisLine: { lineStyle: { color: C.axisLine } },
+        axisLabel: {
+          color: C.slate,
+          fontSize: 11,
+          fontFamily: FONT_MONO,
+          formatter: "{value}%"
+        },
+        splitLine: { lineStyle: { color: C.gridLine } }
       },
       series: [
         {
@@ -3305,8 +3835,8 @@ JS_TEXT = """
           type: "line",
           showSymbol: false,
           silent: true,
-          lineStyle: { color: C.slateLight, type: "dashed", width: 1.3 },
-          itemStyle: { color: C.slateLight },
+          lineStyle: { color: C.slate, type: "dashed", width: 1.2 },
+          itemStyle: { color: C.slate },
           data: [[5, 5], [30, 30]]
         },
         {
@@ -3315,13 +3845,12 @@ JS_TEXT = """
           data: frozenPts,
           symbolSize: (d) => Math.max(9, Math.min(24, 7 + d[2] * 1.1)),
           itemStyle: {
-            color: C.blue,
-            opacity: 0.85,
+            color: C.indigo,
+            opacity: 0.86,
             borderColor: "#FFFFFF",
-            borderWidth: 1.2
+            borderWidth: 1.3
           },
-          label: { show: false },
-          labelLayout: { hideOverlap: true }
+          label: { show: false }
         },
         {
           name: "衰减预警 Top 5",
@@ -3329,13 +3858,12 @@ JS_TEXT = """
           data: decayPts,
           symbolSize: (d) => Math.max(10, Math.min(24, 8 + d[2] * 1.1)),
           itemStyle: {
-            color: C.coral,
+            color: C.crimson,
             opacity: 0.9,
             borderColor: "#FFFFFF",
             borderWidth: 1.5
           },
-          label: { show: false },
-          labelLayout: { hideOverlap: true }
+          label: { show: false }
         },
         {
           name: "其余候选规则",
@@ -3344,12 +3872,11 @@ JS_TEXT = """
           symbolSize: (d) => Math.max(7, Math.min(20, 6 + d[2] * 0.8)),
           itemStyle: {
             color: C.slateLight,
-            opacity: 0.65,
+            opacity: 0.68,
             borderColor: "#FFFFFF",
             borderWidth: 1
           },
-          label: { show: false },
-          labelLayout: { hideOverlap: true }
+          label: { show: false }
         }
       ]
     };
@@ -3365,13 +3892,13 @@ JS_TEXT = """
       uncapped: "无上限全命中"
     }[capKey];
     document.getElementById("queue-sub").textContent =
-      "当前切换口径：" + capName +
-      " · 规则按发现期增量收益排序冻结，队列内按优先级升序与金额降序分配复核额度";
+      "当前口径：" + capName +
+      " · 规则按发现期增量收益冻结，队列内按优先级升序与金额降序分配复核额度";
 
     const head =
       "<thead><tr><th>优先级</th><th>规则维度</th><th>命中条件</th>" +
       "<th class='r'>发现期样本</th><th class='r'>发现精确率</th>" +
-      "<th class='r'>增量精确率</th><th class='r'>留出复核数 (" + capName + ")</th>" +
+      "<th class='r'>增量精确率</th><th class='r'>留出复核 (" + capName + ")</th>" +
       "<th class='r'>留出精确率</th><th class='r'>召回贡献</th>" +
       "<th class='r'>金额覆盖</th></tr></thead>";
     const body = DATA.rule_queue
@@ -3379,18 +3906,18 @@ JS_TEXT = """
         const c = r.caps[capKey];
         const active = c.n > 0;
         return (
-          "<tr><td><span class='pill pill-blue'>P" + r.priority + "</span></td>" +
+          "<tr><td><span class='pill pill-indigo'>P" + r.priority + "</span></td>" +
           "<td>" + esc(r.dim_label) + "</td>" +
-          "<td><strong>" + esc(r.val_label) + "</strong></td>" +
-          "<td class='r'>" + fmtInt(r.n_disc) + "</td>" +
-          "<td class='r'>" + fmtPct(r.p_disc) + "</td>" +
-          "<td class='r'>" + fmtPct(r.p_inc) + "</td>" +
-          "<td class='r'>" +
+          "<td class='strong-ink'>" + esc(r.val_label) + "</td>" +
+          "<td class='r mono'>" + fmtInt(r.n_disc) + "</td>" +
+          "<td class='r mono'>" + fmtPct(r.p_disc) + "</td>" +
+          "<td class='r mono'>" + fmtPct(r.p_inc) + "</td>" +
+          "<td class='r mono'>" +
           (active ? "<strong>" + fmtInt(c.n) + "</strong>" : "<span style='color:#94A3B8'>0</span>") +
           "</td>" +
-          "<td class='r'>" + (active ? fmtPct(c.p) : "—") + "</td>" +
-          "<td class='r'>" + (active ? fmtPct(c.rec) : "—") + "</td>" +
-          "<td class='r'>" + (active ? fmtPct(c.amt) : "—") + "</td></tr>"
+          "<td class='r mono'>" + (active ? fmtPct(c.p) : "—") + "</td>" +
+          "<td class='r mono'>" + (active ? fmtPct(c.rec) : "—") + "</td>" +
+          "<td class='r mono'>" + (active ? fmtPct(c.amt) : "—") + "</td></tr>"
         );
       })
       .join("");
@@ -3411,28 +3938,30 @@ JS_TEXT = """
     });
     const head =
       "<thead><tr><th>规则维度与条件</th><th>状态</th>" +
-      "<th class='r'>发现精确率</th><th class='r'>留出精确率</th>" +
-      "<th class='r'>变化</th><th class='r'>留出召回</th>" +
-      "<th class='r'>金额覆盖</th><th class='r'>正常打扰</th></tr></thead>";
+      "<th class='r'>发现样本</th><th class='r'>发现精确率</th>" +
+      "<th class='r'>留出精确率</th><th class='r'>变化</th>" +
+      "<th class='r'>留出召回</th><th class='r'>金额覆盖</th>" +
+      "<th class='r'>正常打扰</th></tr></thead>";
     const body = rows
       .map((b) => {
         const tag = b.decay_top
-          ? '<span class="pill pill-coral">衰减预警</span>'
+          ? '<span class="pill pill-crimson">衰减预警</span>'
           : b.frozen
-            ? '<span class="pill pill-blue">冻结队列</span>'
+            ? '<span class="pill pill-indigo">冻结队列</span>'
             : '<span class="pill pill-slate">候选</span>';
-        const dCls = b.delta <= -0.025 ? C.coral : b.delta >= 0.01 ? C.emerald : C.slate;
+        const dCls = b.delta <= -0.025 ? C.crimson : b.delta >= 0.01 ? C.teal : C.slate;
         return (
-          "<tr><td><strong>" + esc(b.dim_label) + "</strong> · " +
-          esc(b.val_label) + "</td>" +
+          "<tr><td><span class='strong-ink'>" + esc(b.dim_label) +
+          "</span> · " + esc(b.val_label) + "</td>" +
           "<td>" + tag + "</td>" +
-          "<td class='r'>" + fmtPct(b.p_disc) + "</td>" +
-          "<td class='r'><strong>" + fmtPct(b.p_test) + "</strong></td>" +
-          "<td class='r' style='color:" + dCls + ";font-weight:600'>" +
+          "<td class='r mono'>" + fmtInt(b.n_disc) + "</td>" +
+          "<td class='r mono'>" + fmtPct(b.p_disc) + "</td>" +
+          "<td class='r mono'><strong>" + fmtPct(b.p_test) + "</strong></td>" +
+          "<td class='r mono' style='color:" + dCls + ";font-weight:600'>" +
           fmtPp(b.delta) + "</td>" +
-          "<td class='r'>" + fmtPct(b.recall) + "</td>" +
-          "<td class='r'>" + fmtPct(b.amt_cov) + "</td>" +
-          "<td class='r'>" + fmtPct(b.disturb) + "</td></tr>"
+          "<td class='r mono'>" + fmtPct(b.recall) + "</td>" +
+          "<td class='r mono'>" + fmtPct(b.amt_cov) + "</td>" +
+          "<td class='r mono'>" + fmtPct(b.disturb) + "</td></tr>"
         );
       })
       .join("");
@@ -3448,6 +3977,7 @@ JS_TEXT = """
     document.querySelectorAll(".view-section").forEach((sec) => {
       sec.classList.toggle("active", sec.id === "view-" + viewName);
     });
+    updateHeaderScope(viewName);
     if (viewName === "overview") {
       renderControlCharts();
     } else if (viewName === "dimensions") {
@@ -3607,7 +4137,7 @@ JS_TEXT = """
   }
 
   function boot() {
-    renderSidebarMeta();
+    updateHeaderScope(state.view);
     renderOverviewStatic();
     renderAnomaliesTable();
     initDimControls();
@@ -3630,6 +4160,17 @@ JS_TEXT = """
 """
 
 
+FAVICON_URI = (
+    "data:image/svg+xml,"
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E"
+    "%3Crect width='28' height='28' rx='6' fill='%234338CA'/%3E"
+    "%3Ccircle cx='14' cy='14' r='8' fill='none' stroke='%23C7D2FE' stroke-width='1.4'/%3E"
+    "%3Ccircle cx='14' cy='14' r='3.5' fill='none' stroke='%23FFFFFF' stroke-width='1.5'/%3E"
+    "%3Cline x1='14' y1='14' x2='20' y2='8.5' stroke='%23FFFFFF' stroke-width='1.7'/%3E"
+    "%3Ccircle cx='20' cy='8.5' r='2.3' fill='%23FB7185'/%3E%3C/svg%3E"
+)
+
+
 def render_html(data: dict[str, Any]) -> str:
     """Assemble the complete self-contained HTML document."""
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
@@ -3642,7 +4183,8 @@ def render_html(data: dict[str, Any]) -> str:
         '  <meta charset="UTF-8" />\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
         '  <meta name="google" content="notranslate" />\n'
-        "  <title>IEEE-CIS 交易风控监控门户</title>\n"
+        f'  <link rel="icon" type="image/svg+xml" href="{FAVICON_URI}" />\n'
+        "  <title>RADAR · IEEE-CIS 交易风控审计台</title>\n"
         f"  <style>{CSS_TEXT}</style>\n"
         "</head>\n"
         "<body>\n"
