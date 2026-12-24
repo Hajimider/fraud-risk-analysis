@@ -14,15 +14,15 @@
 [![Pytest](https://img.shields.io/badge/Pytest-45%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://fraud-risk-analysis.streamlit.app/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
+[在线看板](https://fraud-risk-analysis.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
 
 </div>
 
 ---
 
-人工复核每日处理容量有限。若仅按欺诈率筛选单条规则，易将大量小额交易纳入队列，占用人力却难以覆盖高额损失；若在同一时间段内同步筛选与评估规则，样本内表现通常高于后续时段。
+风控审核团队每天能处理的单量有限。单纯按欺诈率挑选规则，队列里会混入大量小额异常，占用人力却难以覆盖高额损失；如果筛选和评估共用同一段时间的数据，纸面效果又往往高于后续真实时段。
 
-本项目用 590,540 笔 IEEE-CIS 公开交易把这套链路完整跑了一遍：前端看板直读脱敏 ADS 汇总表（仅浏览静态结果无需连接数据库）；关系型分析与策略导出引擎基于 PostgreSQL，明细通过分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时只裁 15 个字段，过 Schema 和 SHA-256 血缘校验后执行 7 条聚合查询；日监控拿前 30 天当基线算过离散校正 p-控制图；11 个业务维度补了 Cramér's V、BH-FDR 和 Wilson 95% 区间，再按产品层排查缺失混杂。时间变化只比 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）放在回测末段一起算。
+本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。前端同时提供 6 页 Streamlit + Altair 看板和零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
 
 ![IEEE-CIS 交易风险分析看板总览：浅云蓝与纯白亮色主题、每日欺诈率走势与过离散校正控制限](docs/dashboard_overview.png)
 
@@ -54,6 +54,9 @@
 ```powershell
 python -m pip install -r requirements.txt
 python -m streamlit run dashboard.py
+
+# 或直接编译零后端 Apache ECharts 静态交互门户（浏览器打开 portal/index.html）
+python scripts/build_portal.py
 ```
 
 如需本地重跑分析流程（含 `--demo` 与 `pytest`），请先准备 PostgreSQL 实例，复制 `.env.example` 为 `.env` 并配置 `DATABASE_URL`（示例：`DATABASE_URL=postgresql://postgres:your_password@127.0.0.1:5432/fraud_risk`）。没有 Kaggle 原始数据时，可使用 `--demo` 参数生成可复现的合成交易流并执行完整分析链路（默认输出至 `outputs_demo/`，不覆盖真实结果）：
@@ -347,7 +350,7 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 ## 工程化扩展（离线迁移与交付）
 
-本项目在 Python/PostgreSQL/Streamlit 分析闭环之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
+本项目在 Python/PostgreSQL/Streamlit 离线分析框架之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
 
 - **双视角项目定位**：同一套脱敏口径同时服务**数分监控归因视角**（Laney 过离散控制图、11 维 Cramér's V、W/非 W 混杂分层、对称 Kitagawa 拆解）与**风控规则回测视角**（发现期冻结 11 条优先级队列、Block 4–6 按日 2%/3%/5% 容量截断、跨期精确率衰减）。
 - **Hive SQL 迁移与规则打标（[`sql/hive/`](sql/hive/README.md)）**：包含 ODS/DWD/ADS 分区表 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合迁移脚本（分区裁剪、30 日滚动基线、Kitagawa 拆解与防倾斜参数），以及严格对齐 `outputs/review_rule_policy.json` 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)（逐笔打标 + `${daily_cap_rate}` 按日 `ROW_NUMBER()` 截断队列）。全部 9 份 `.hql` 已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**），仍属离线回测与本地集群验证，非线上实时拦截。
