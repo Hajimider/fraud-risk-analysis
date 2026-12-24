@@ -1743,6 +1743,7 @@ JS_TEXT = """
     teal: "#0D9488",
     tealLight: "#5EEAD4",
     amber: "#D97706",
+    sky: "#0284C7",
     slate: "#64748B",
     slateLight: "#94A3B8",
     ink: "#0F172A",
@@ -2347,7 +2348,7 @@ JS_TEXT = """
                     ? C.indigo
                     : x.v >= 0.06
                       ? C.indigoSoft
-                      : C.slateLight,
+                      : C.sky,
               borderRadius: [0, 3, 3, 0]
             }
           })),
@@ -3615,7 +3616,7 @@ JS_TEXT = """
           name: "随机金额基线",
           type: "bar",
           barMaxWidth: 22,
-          itemStyle: { color: C.slateLight, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: C.sky, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +(c.rand_amt * 100).toFixed(2))
         }
       ]
@@ -3692,7 +3693,7 @@ JS_TEXT = """
           name: "随机基线",
           type: "bar",
           barMaxWidth: 24,
-          itemStyle: { color: C.slateLight, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: C.amber, borderRadius: [2, 2, 0, 0] },
           data: caps.map((c) => +c.rand_frauds.toFixed(1))
         },
         {
@@ -3871,8 +3872,8 @@ JS_TEXT = """
           data: otherPts,
           symbolSize: (d) => Math.max(7, Math.min(20, 6 + d[2] * 0.8)),
           itemStyle: {
-            color: C.slateLight,
-            opacity: 0.68,
+            color: C.sky,
+            opacity: 0.78,
             borderColor: "#FFFFFF",
             borderWidth: 1
           },
