@@ -14,7 +14,7 @@
 [![Pytest](https://img.shields.io/badge/Pytest-45%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://fraud-risk-analysis.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
+[在线看板](https://fraud-risk-analysis.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 ![IEEE-CIS 交易风险静态交互门户总览（Apache ECharts）：每日欺诈率走势、过离散校正控制限与核心审计指标](docs/portal_overview.png)
 
-静态门户（[`portal/index.html`](portal/index.html)）首屏展示每日欺诈率控制图（可切换「过离散校正 / 经典二项 3σ / 前 30 日滑动」）、核心审计指标与异常日解读；其余视图覆盖维度拆解与结构分解、金额帕累托与邮箱设备、规则回测与容量决策。下面同时保留 Streamlit 其余页面与 Power BI 双页成品的详细截图。
+静态门户（[`portal/index.html`](portal/index.html)）首屏展示每日欺诈率控制图（可切换「过离散校正 / 经典二项 3σ / 前 30 日滑动」）、核心审计指标与异常日解读；其余视图覆盖维度拆解与结构分解、金额帕累托与邮箱设备、规则回测与容量决策。下面展示静态门户其余 3 个视图及 Power BI 双页成品截图；在线 Streamlit 应用另包含独立的 Kitagawa 归因页与 AI 风险解读工作台。
 
 ## 结果速览
 
@@ -94,39 +94,27 @@ python -m pytest -q
 
 </details>
 
-## 看板页面
+## 静态门户与看板视图
 
-看板采用浅云蓝与纯白亮色主题（`.streamlit/config.toml`），除总览外其余 5 页如下：
+零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)）采用浅色审计风格，除首屏交易监控总览外，其余 3 个视图如下。在线 Streamlit 应用（`dashboard.py`）除对应核心视图外，仍包含独立 Kitagawa 归因页与受约束的 AI 风险解读工作台（未配置密钥时自动降级为本地离线摘要）。
 
-<table>
+<table width="100%">
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_dimensions.png" alt="维度拆解：11 个业务维度欺诈率、Cramér's V 效应量与 W/非 W 分层检查" width="100%" style="height: auto;" />
-      <p align="center"><b>维度风险与损失贡献</b><br>在 11 个维度间切换排序和最小样本阈值（默认 N ≥ 500），并排对比欺诈率（突出 Lift ≥ 1 的高危组）与全局金额占比，下方配分组统计明细、邮箱×设备热力图、11 维 Cramér's V 汇总表与 W / 非 W 分层对照。</p>
+      <img src="docs/portal_dimensions.png" alt="静态门户视图 02：维度拆解与结构分解（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>02 维度拆解与结构分解</b><br>展示 11 个业务维度的 Cramér's V 关联强度排行（BH-FDR 显著性标注），点击柱体可联动切换右侧分组欺诈率与 95% Wilson 置信区间（或样本量与损失占比）；下方衔接 Block 0–5 对称 Kitagawa 分解及 30 日块产品结构占比与总体欺诈率走势（可开关是否含 2 天尾块 Block 6）。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_pareto.png" alt="损失帕累托：产品 × 卡类型 × 金额段集中度曲线" width="100%" style="height: auto;" />
-      <p align="center"><b>欺诈金额组合帕累托</b><br>按“产品类型 × 卡类型 × 金额段”汇总，拖动覆盖率滑块看达到 80% 近似损失要多少组（16 个，占 57.65% 交易）。柱色区分目标内核心组合与长尾，下方附集中度曲线和明细表。</p>
+      <img src="docs/portal_pareto.png" alt="静态门户视图 03：金额帕累托与邮箱设备（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>03 金额帕累托与邮箱设备</b><br>按 <code>ProductCD × card6 × amount_band</code> 绘制 Top 20 组合的近似欺诈损失帕累托图与 80% 覆盖线，标出前 16 个核心组合（覆盖 81.28% 损失、57.65% 交易）；右侧汇总损失集中度指标与 Top 5 核心组合，下方附交易金额区间欺诈率/损失双轴图及付款邮箱组 × 设备类型交叉风险热力图。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_attribution.png" alt="变化归因：Block 0 至 Block 5 对称 Kitagawa 瀑布图与连续块轨迹" width="100%" style="height: auto;" />
-      <p align="center"><b>首尾时间分块变化归因</b><br>瀑布图按“期初 → 结构效应 → 费率效应 → 期末”拆出 Block 0（2.53%）到 Block 5（3.42%）净增 +88.70 bp 的来源（结构 -50.59 bp，费率 +139.29 bp），下方基于 <code>month_mix.csv</code> 画 6 个完整块走势与相邻块拆解，尾块 Block 6 单独说明。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <img src="docs/dashboard_backtest.png" alt="规则回测：Block 4-6 按日容量对比、冻结队列与衰减分布" width="100%" style="height: auto;" />
-      <p align="center"><b>规则复核容量与稳定性</b><br>在 Block 4–6 上切 2% / 3% / 5% 按日容量，对照同日等量随机抽检、正常打扰率与 <code>n_hit / n_reviewed</code>；下面是冻结的 11 条规则表（含发现期全量与边际增量精确率/Lift）、36 条单规则掉点散点图、成本与挽回率试算，以及 <code>review_rule_policy.json</code> 下载。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <img src="docs/dashboard_ai.png" alt="AI 风险解读工作台：在线与离线双模式状态、预设问题与脱敏聚合摘要" width="100%" style="height: auto;" />
-      <p align="center"><b>AI 风险解读</b><br>只把脱敏汇总 JSON（含控制限对比、过离散系数、滚动 σz 范围、缺失率，以及帕累托 Top 16 组合、冻结 11 条规则队列、规则容量与跨期衰减、Kitagawa 拆解、高关联维度与高危异常日明细，不含 <code>TransactionID</code>）发给模型。点预设问题只回填输入框，确认后手动触发；未配置密钥时自动降级为本地离线摘要。</p>
+      <img src="docs/portal_rules.png" alt="静态门户视图 04：规则回测与容量决策（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>04 规则回测与容量决策</b><br>对比留出期（Block 4–6，62 天）在 2% / 3% / 5% 按日复核容量下的精确率、召回率、金额覆盖率、正常交易打扰率与随机基线；右侧列示留出期参考指标与 <code>review_rule_policy.json</code> 冻结参数，下方提供捕获欺诈笔数/挽回金额对照图与容量档位决策矩阵。</p>
     </td>
   </tr>
 </table>
@@ -401,7 +389,7 @@ fraud-risk-analysis/
 ├── scripts/                  # Linux 批处理调度脚本 (run_daily_rules.sh) 与 crontab 示例
 ├── notebooks/                # 探索分析与规则回测 Notebook（含运行输出）
 ├── outputs/                  # summary.json、run_metadata.json、review_rule_policy.json 及 14 个聚合 CSV
-├── docs/                     # 指标口径、业务分析报告及 6 页看板截图
+├── docs/                     # 指标口径、业务分析报告及门户 / Power BI 截图
 ├── tests/                    # 转换、统计检验、SQL/策略对齐、拆解恒等式、监控、防泄漏与看板测试
 ├── dashboard.py              # 6 页 Streamlit + Altair 交互式风控看板
 ├── pyproject.toml            # 项目元信息、可选 notebook 依赖、Ruff 与 Pytest 配置
