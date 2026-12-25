@@ -5,7 +5,6 @@
 用 59 万笔公开交易做日监控、结构拆解和按日复核队列回测
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://fraud-risk-analysis.streamlit.app/)
 [![Live Portal](https://img.shields.io/badge/Live%20Portal-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://hajimider.github.io/fraud-risk-analysis/)
 [![Hive SQL](https://img.shields.io/badge/Hive%20SQL-9%2F9%20PASS-FDEE21?logo=apachehive&logoColor=111827)](sql/hive/README.md)
 [![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-v2%20Lakehouse-38BDF8?logo=apache&logoColor=white)](sql/iceberg/README.md)
@@ -15,7 +14,7 @@
 [![Pytest](https://img.shields.io/badge/Pytest-45%20passed-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://fraud-risk-analysis.streamlit.app/) · [在线静态门户](https://hajimider.github.io/fraud-risk-analysis/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
+[在线静态门户](https://hajimider.github.io/fraud-risk-analysis/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [核心发现与数据明细](#核心发现与数据明细) · [目录结构](#目录结构) · [边界与局限](#边界与局限)
 
 </div>
 
@@ -23,11 +22,11 @@
 
 风控审核团队每天能处理的单量有限。单纯按欺诈率挑选规则，队列里会混入大量小额异常，占用人力却难以覆盖高额损失；如果筛选和评估共用同一段时间的数据，纸面效果又往往高于后续真实时段。
 
-本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。前端同时提供 6 页 Streamlit + Altair 看板和零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与湖仓侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）**、**Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）** 与 **Linux 定时批处理**。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
+本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。对外展示统一采用零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译，已发布至 GitHub Pages）与 **Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）**，两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与工程侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）** 与 **Linux 定时批处理**。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
 
 ![IEEE-CIS 交易风险静态交互门户总览（Apache ECharts）：每日欺诈率走势、过离散校正控制限与核心审计指标](docs/portal_overview.png)
 
-静态门户（[`portal/index.html`](portal/index.html)）首屏展示每日欺诈率控制图（可切换「过离散校正 / 经典二项 3σ / 前 30 日滑动」）、核心审计指标与异常日解读；其余视图覆盖维度拆解与结构分解、金额帕累托与邮箱设备、规则回测与容量决策。下面展示静态门户其余 3 个视图及 Power BI 双页成品截图；在线 Streamlit 应用另包含独立的 Kitagawa 归因页与 AI 风险解读工作台。
+静态门户（[`portal/index.html`](portal/index.html)）首屏展示每日欺诈率控制图（可切换「过离散校正 / 经典二项 3σ / 前 30 日滑动」）、核心审计指标与异常日解读；其余视图覆盖维度拆解与结构分解、金额帕累托与邮箱设备、规则回测与容量决策。下面展示静态门户其余 3 个视图及 Power BI 双页成品截图，完整交互门户可通过顶部 GitHub Pages 徽章或 [在线静态门户](https://hajimider.github.io/fraud-risk-analysis/) 直接访问。
 
 ## 结果速览
 
@@ -50,14 +49,14 @@
 
 ## 快速运行
 
-仓库已附带脱敏聚合 CSV、`summary.json`、`run_metadata.json` 和 `review_rule_policy.json`（均不含 `TransactionID`），安装依赖后可直接启动看板，**仅浏览静态 `outputs/` 看板无需连接 PostgreSQL**（`requirements.txt` 末尾的 `matplotlib`、`jupyter`、`nbconvert` 仅用于执行 Notebook，已在 `pyproject.toml` 声明为可选依赖 `[project.optional-dependencies].notebook`）：
+在线查看可直接访问 [GitHub Pages 静态交互门户](https://hajimider.github.io/fraud-risk-analysis/)，或下载后用 Power BI Desktop 打开 [`powerbi/fraud_risk.pbip`](powerbi/fraud_risk.pbip)。仓库已附带脱敏聚合 CSV、`summary.json`、`run_metadata.json` 和 `review_rule_policy.json`（均不含 `TransactionID`），安装依赖后即可在本地编译并打开静态交互门户，**浏览静态 `outputs/` 结果无需连接 PostgreSQL**（`requirements.txt` 末尾的 `matplotlib`、`jupyter`、`nbconvert` 仅用于执行 Notebook，已在 `pyproject.toml` 声明为可选依赖 `[project.optional-dependencies].notebook`）：
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m streamlit run dashboard.py
 
-# 或直接编译零后端 Apache ECharts 静态交互门户（浏览器打开 portal/index.html）
+# 编译零后端 Apache ECharts 静态交互门户（完成后在浏览器打开 portal/index.html）
 python scripts/build_portal.py
+Start-Process portal/index.html
 ```
 
 如需本地重跑分析流程（含 `--demo` 与 `pytest`），请先准备 PostgreSQL 实例，复制 `.env.example` 为 `.env` 并配置 `DATABASE_URL`（示例：`DATABASE_URL=postgresql://postgres:your_password@127.0.0.1:5432/fraud_risk`）。没有 Kaggle 原始数据时，可使用 `--demo` 参数生成可复现的合成交易流并执行完整分析链路（默认输出至 `outputs_demo/`，不覆盖真实结果）：
@@ -91,13 +90,13 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-45 项 Pytest 测试（含 `tests/test_hive_powerbi_ops.py` 5 项校验，CI 通过 `postgres:16-alpine` service 容器运行）覆盖字段派生、Schema 校验与 `--demo` 合成流、PostgreSQL 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、`DATABASE_URL` 配置校验、`COPY FROM STDIN` 空值/引号/数值类型边界、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 PostgreSQL 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数、6 页 Streamlit 看板渲染，以及 Hive SQL / Power BI / Linux 批处理脚本一致性校验。
+45 项 Pytest 测试（含 `tests/test_hive_powerbi_ops.py` 5 项校验，CI 通过 `postgres:16-alpine` service 容器运行）覆盖字段派生、Schema 校验与 `--demo` 合成流、PostgreSQL 与 Python 逐列对齐（含帕累托 `NULLS LAST` 与累计交易占比对齐）、`DATABASE_URL` 配置校验、`COPY FROM STDIN` 空值/引号/数值类型边界、过离散 `p_prime_sigma`、Wilson 95% 区间、BH-FDR 校正、维度关联与产品分层、Kitagawa 拆解恒等式与零完整块退化保护、无当日自泄漏的滚动基线与滚动 `rolling_sigma_z`、规则边际去重冻结（含边际 Lift ≥ 2.0）/ 按日 `ceil(n × cap)` 截断 / 导出 PostgreSQL 策略逐笔对齐、回测期标签防泄漏、总览页“常规交易日 / 超限异常点”双图层规范、规则双维中文下拉框、帕累托边界防假交点、AI 脱敏聚合报告（含空回测容错与中文禁词）、离线降级及 Qwen 兼容参数、6 页看板回归渲染，以及 Hive SQL / Power BI / Linux 批处理脚本一致性校验。
 
 </details>
 
 ## 静态门户与看板视图
 
-零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)）采用浅色审计风格，除首屏交易监控总览外，其余 3 个视图如下。在线 Streamlit 应用（`dashboard.py`）除对应核心视图外，仍包含独立 Kitagawa 归因页与受约束的 AI 风险解读工作台（未配置密钥时自动降级为本地离线摘要）。
+零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)）采用浅色审计风格，除首屏交易监控总览外，其余 3 个视图如下，对外展示与 Power BI 双页成品看板（[`powerbi/fraud_risk.pbip`](powerbi/fraud_risk.pbip)）保持一致口径。仓库内另保留受约束的 AI 风险解读模块（`fraud_da/ai_assistant.py`），未配置密钥时自动降级为本地离线摘要。
 
 <table width="100%">
   <tr>
@@ -339,7 +338,7 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 ## 工程化扩展（离线迁移与交付）
 
-本项目在 Python/PostgreSQL/Streamlit 离线分析框架之上，补充了数仓迁移、BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
+本项目在 Python/PostgreSQL/Apache ECharts 静态门户离线分析框架之上，补充了数仓迁移、Power BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
 
 - **双视角项目定位**：同一套脱敏口径同时服务**数分监控归因视角**（Laney 过离散控制图、11 维 Cramér's V、W/非 W 混杂分层、对称 Kitagawa 拆解）与**风控规则回测视角**（发现期冻结 11 条优先级队列、Block 4–6 按日 2%/3%/5% 容量截断、跨期精确率衰减）。
 - **Hive SQL 迁移与规则打标（[`sql/hive/`](sql/hive/README.md)）**：包含 ODS/DWD/ADS 分区表 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合迁移脚本（分区裁剪、30 日滚动基线、Kitagawa 拆解与防倾斜参数），以及严格对齐 `outputs/review_rule_policy.json` 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)（逐笔打标 + `${daily_cap_rate}` 按日 `ROW_NUMBER()` 截断队列）。全部 9 份 `.hql` 已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**），仍属离线回测与本地集群验证，非线上实时拦截。
@@ -370,7 +369,7 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 ```text
 fraud-risk-analysis/
 ├── .github/workflows/ci.yml  # GitHub Actions 自动化检查（postgres:16-alpine + Ruff + Pytest + --demo）
-├── .streamlit/               # 亮色风控看板主题配置
+├── .streamlit/               # 本地兼容主题配置（供回归测试）
 ├── fraud_da/
 │   ├── config.py             # 15 列白名单与数据路径
 │   ├── load.py               # Parquet / CSV 按列裁剪、Schema 校验与 SHA-256 血缘
@@ -386,13 +385,14 @@ fraud-risk-analysis/
 ├── sql/                      # 01–07 PostgreSQL 聚合查询脚本
 │   ├── hive/                 # Hive 分区 DDL、01–07 迁移脚本与 08 冻结规则打标队列
 │   └── iceberg/              # Spark 4.3.0 + Iceberg v2 Lakehouse 演示脚本与实跑说明
+├── portal/                   # GitHub Pages 静态交互门户（Apache ECharts）
 ├── powerbi/                  # Power BI 双页 PBIP 工程 (fraud_risk.pbip)、Power Query M 与 DAX 度量值
-├── scripts/                  # Linux 批处理调度脚本 (run_daily_rules.sh) 与 crontab 示例
+├── scripts/                  # 静态门户编译脚本 (build_portal.py)、Linux 批处理脚本 (run_daily_rules.sh) 与 crontab 示例
 ├── notebooks/                # 探索分析与规则回测 Notebook（含运行输出）
 ├── outputs/                  # summary.json、run_metadata.json、review_rule_policy.json 及 14 个聚合 CSV
 ├── docs/                     # 指标口径、业务分析报告及门户 / Power BI 截图
 ├── tests/                    # 转换、统计检验、SQL/策略对齐、拆解恒等式、监控、防泄漏与看板测试
-├── dashboard.py              # 6 页 Streamlit + Altair 交互式风控看板
+├── dashboard.py              # 本地测试兼容保留（供回归测试）
 ├── pyproject.toml            # 项目元信息、可选 notebook 依赖、Ruff 与 Pytest 配置
 ├── requirements.txt          # 依赖清单（末尾含可选 Notebook 执行依赖）
 └── run_analysis.py           # 主分析、logging、--demo 与结果导出入口
@@ -410,4 +410,4 @@ fraud-risk-analysis/
 ## 参考与数据来源
 
 - 主数据集：[IEEE-CIS Fraud Detection (Kaggle)](https://www.kaggle.com/c/ieee-fraud-detection)
-- 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [Streamlit](https://streamlit.io/) · [Altair](https://altair-viz.github.io/)
+- 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [Apache ECharts](https://echarts.apache.org/) · [Power BI](https://powerbi.microsoft.com/)
