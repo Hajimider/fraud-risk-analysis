@@ -22,7 +22,7 @@
 
 风控审核团队每天能处理的单量有限。单纯按欺诈率挑选规则，队列里会混入大量小额异常，占用人力却难以覆盖高额损失；如果筛选和评估共用同一段时间的数据，纸面效果又往往高于后续真实时段。
 
-本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。对外展示统一采用零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译，已发布至 GitHub Pages）与 **Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）**，两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与工程侧已落地 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）** 与 **Linux 定时批处理**。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
+本项目使用 590,540 笔 IEEE-CIS 公开交易搭建离线监控、多维拆解与按日容量回测流程。对外展示统一采用零后端 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译，已发布至 GitHub Pages）与 **Power BI 双页成品看板（[`fraud_risk.pbip`](powerbi/fraud_risk.pbip)）**，两者均直读脱敏 ADS 汇总表，浏览静态结果无需连接数据库。关系型分析与策略导出引擎基于 PostgreSQL，明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），用于执行 7 条聚合查询与口径核对。数仓与工程侧配套的 **Hive SQL（9/9 Beeline 实跑）**、**Spark 4.3.0 + Apache Iceberg REST Catalog（v2 建表 / Schema 演化 / MoR 更新 / Time Travel 实跑）** 与 **Linux 定时批处理脚本**均为本地 Docker 环境下的离线工程验证，非线上生产数仓运营或实时风控拦截。读取时仅裁剪 15 个原始字段，通过 Schema 和 SHA-256 血缘校验后执行聚合：日监控以前 30 天作基线计算过离散校正 p-控制图；11 个业务维度补齐 Cramér's V、BH-FDR 与 Wilson 95% 区间，并按产品层排查缺失混杂；时序变化只比较 6 个完整 30 天块（Block 0–5），规则回测按日复核名额截断，2 天尾块（Block 6）并入回测末段评估。
 
 ![IEEE-CIS 交易风险静态交互门户总览（Apache ECharts）：每日欺诈率走势、过离散校正控制限与核心审计指标](docs/portal_overview.png)
 
@@ -45,7 +45,7 @@
 - 发现期（Block 0–3，120 天）筛出 36 条候选，每次贪心迭代扣除已入选样本后要求边际样本 ≥ 500 且边际 Lift ≥ 2.0，冻结 **11 条**优先级规则并导出 `outputs/review_rule_policy.json`。在含尾块的回测期（Block 4–6，62 天）按天截断后（不限容总命中 `n_hit = 21,457`），2% 容量复核 `3,551` 笔，精确率 **13.29%**、召回率 **7.78%**、金额覆盖 **11.53%**、正常交易打扰 **1.81%**。
 
 > [!NOTE]
-> `TransactionDT` 是相对秒数，跨度 182 天，时区未知，相对日和相对小时不能直接对应自然日或当地时间。`TransactionAmt` 求和只是风险敞口近似，没扣追回款和发卡行分摊。这里所有拆解和回测都是历史观察统计，不能单独证明因果或线上净收益。
+> `TransactionDT` 是相对秒数，跨度 182 天，时区未知，相对日和相对小时不能直接对应自然日或当地时间；约 2 个月（62 天）的回测期仅为公开数据上的**离线历史回测**，不代表线上实时风控效果或真实机构盈利。`TransactionAmt` 求和仅作未扣拒付回款与发卡行/通道成本分摊的**毛风险敞口近似**（gross risk-exposure proxy）。2% 按日复核容量下冻结规则精确率为 **13.29%**，这意味着队列中仍有约 86.7% 误报需要人工排查。所有拆解和回测都是历史观察统计，不能单独证明因果或线上净收益。
 
 ## 快速运行
 
@@ -114,7 +114,7 @@ python -m pytest -q
   <tr>
     <td width="100%" valign="top">
       <img src="docs/portal_rules.png" alt="静态门户视图 04：规则回测与容量决策（Apache ECharts）" width="100%" style="height: auto;" />
-      <p align="center"><b>04 规则回测与容量决策</b><br>对比留出期（Block 4–6，62 天）在 2% / 3% / 5% 按日复核容量下的精确率、召回率、金额覆盖率、正常交易打扰率与随机基线；右侧列示留出期参考指标与 <code>review_rule_policy.json</code> 冻结参数，下方提供捕获欺诈笔数/挽回金额对照图与容量档位决策矩阵。</p>
+      <p align="center"><b>04 规则回测与容量决策</b><br>对比留出期（Block 4–6，62 天）在 2% / 3% / 5% 按日复核容量下的精确率、召回率、金额覆盖率、正常交易打扰率与随机基线；右侧列示留出期参考指标与 <code>review_rule_policy.json</code> 冻结参数，下方提供命中欺诈笔数/覆盖近似欺诈金额对照图与容量档位决策矩阵。</p>
     </td>
   </tr>
 </table>
@@ -338,11 +338,11 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
 
 ## 工程化扩展（离线迁移与交付）
 
-本项目在 Python/PostgreSQL/Apache ECharts 静态门户离线分析框架之上，补充了数仓迁移、Power BI 直连与定时调度脚本（**均标注为离线回测与迁移脚本，不代表真实生产实时拦截**）：
+本项目在 Python/PostgreSQL/Apache ECharts 静态门户离线分析框架之上，补充了数仓迁移、Power BI 直连与定时调度脚本（**均为本地 Docker 工程验证与离线迁移脚本，不代表真实生产数仓运营或实时风控拦截**）：
 
 - **双视角项目定位**：同一套脱敏口径同时服务**数分监控归因视角**（Laney 过离散控制图、11 维 Cramér's V、W/非 W 混杂分层、对称 Kitagawa 拆解）与**风控规则回测视角**（发现期冻结 11 条优先级队列、Block 4–6 按日 2%/3%/5% 容量截断、跨期精确率衰减）。
 - **Hive SQL 迁移与规则打标（[`sql/hive/`](sql/hive/README.md)）**：包含 ODS/DWD/ADS 分区表 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合迁移脚本（分区裁剪、30 日滚动基线、Kitagawa 拆解与防倾斜参数），以及严格对齐 `outputs/review_rule_policy.json` 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)（逐笔打标 + `${daily_cap_rate}` 按日 `ROW_NUMBER()` 截断队列）。全部 9 份 `.hql` 已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 实跑验证（**9/9 PASS**），仍属离线回测与本地集群验证，非线上实时拦截。
-- **Apache Iceberg v2 湖仓实跑（[`sql/iceberg/`](sql/iceberg/README.md)）**：在本地 Docker `spark-thrift`（`apache/spark:4.3.0`）+ `iceberg-rest`（`http://iceberg-rest:8181`）双 Catalog 环境下运行 [`01_lakehouse_demo.sql`](sql/iceberg/01_lakehouse_demo.sql)，基于 `outputs/anomaly_days.csv` 维护 `iceberg.fraud_lakehouse.daily_anomaly_monitor`，完成 **3 个快照**演进：
+- **Apache Iceberg v2 本地 Docker 演示（[`sql/iceberg/`](sql/iceberg/README.md)）**：在本地 Docker `spark-thrift`（`apache/spark:4.3.0`）+ `iceberg-rest`（`http://iceberg-rest:8181`）双 Catalog 环境下运行 [`01_lakehouse_demo.sql`](sql/iceberg/01_lakehouse_demo.sql)，基于 `outputs/anomaly_days.csv` 维护 `iceberg.fraud_lakehouse.daily_anomaly_monitor`，完成 **3 个快照**演进：
   - Snapshot 1（`1135466640076677812`，`append`）：写入发现期 Block 0–3 共 **21** 行（8 列），交易 `66,115` 笔、欺诈 `3,477` 笔、敞口 `$485,288.968`。
   - Snapshot 2（`3558702532381852460`，`overwrite`）：`ADD COLUMNS` 新增 `risk_tier` / `review_action`（10 列）+ MoR `UPDATE` 分层（42 records − 21 pos deletes = **21** 有效行）。
   - Snapshot 3（`2113892213081520146`，`overwrite`）：MoR `MERGE INTO` 写入测试期 4 日并提级 `rel_day=120`（`P2_WATCH` → `P0_CRITICAL`，47 records − 22 pos deletes = **25** 有效行），累计交易 `77,048` 笔、欺诈 `4,030` 笔、敞口 `$566,544.605`；通过 `FOR VERSION AS OF` 完成 Time Travel 快照回溯验证。
@@ -364,6 +364,9 @@ $$\text{结构效应} = \sum (w_1 - w_0)\frac{r_0 + r_1}{2}, \qquad \text{组内
   </tr>
 </table>
 
+> [!NOTE]
+> 上述 Power BI 看板中的“捕获欺诈金额”指标均取自 `TransactionAmt` 毛风险敞口近似口径（未扣拒付追回与成本分摊），回测精确率（2% 容量下 `13.29%`）与 Lift 为公开历史数据离线回测结果，非真实机构盈利。
+
 ## 目录结构
 
 ```text
@@ -384,7 +387,7 @@ fraud-risk-analysis/
 │   └── ai_assistant.py       # 受约束的 AI 解读与离线摘要
 ├── sql/                      # 01–07 PostgreSQL 聚合查询脚本
 │   ├── hive/                 # Hive 分区 DDL、01–07 迁移脚本与 08 冻结规则打标队列
-│   └── iceberg/              # Spark 4.3.0 + Iceberg v2 Lakehouse 演示脚本与实跑说明
+│   └── iceberg/              # Spark 4.3.0 + Iceberg v2 本地 Docker 演示脚本与说明
 ├── portal/                   # GitHub Pages 静态交互门户（Apache ECharts）
 ├── powerbi/                  # Power BI 双页 PBIP 工程 (fraud_risk.pbip)、Power Query M 与 DAX 度量值
 ├── scripts/                  # 静态门户编译脚本 (build_portal.py)、Linux 批处理脚本 (run_daily_rules.sh) 与 crontab 示例
@@ -402,7 +405,9 @@ fraud-risk-analysis/
 
 ## 边界与局限
 
-- `TransactionAmt` 只近似欺诈敞口，没扣追回款和发卡行分摊；`TransactionDT` 是相对秒数且时区未知，相对小时不能直接对应当地时间。
+- `TransactionAmt` 只是未扣追回款、拒付回收和发卡行/通道成本分摊的毛风险敞口近似；`TransactionDT` 是相对秒数且时区未知，相对小时不能直接对应当地时间。
+- IEEE-CIS 回测期仅为约 2 个月（Block 4–6，62 天）的公开历史离线回测，不代表线上实时风控效果或真实机构收益；2% 按日复核容量下精确率为 **13.29%**，人工复核队列中仍存在较高误报比例。
+- Beeline/Hive（9/9 PASS）与 Spark + Apache Iceberg v2（3 个快照）均是在**本地 Docker 环境**完成的离线工程验证，非真实生产数仓运营或在线集群调度。
 - 身份和地址列缺失严重（`id_30` 86.87%、`DeviceInfo` 79.91%、`R_emaildomain` 76.75%、`id_31` 76.25%、`DeviceType` 76.16%、`dist1` 59.65%），而且基本跟着产品线走。看单维指标得配合 W / 非 W 分层一起看。
 - 规则筛选和按日回测靠的是历史静态标签。实际业务里拒付回传会延迟，黑产手法也会换，冻结策略要按固定周期重算，掉点快的得下线。
 - `card6` 里有少量稀有卡类型，卡方检验报了稀疏预期频数提示，数字只供参考。
