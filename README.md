@@ -2,7 +2,7 @@
 
 # IEEE-CIS 交易风险策略评审、容量敏感性与规则回测
 
-个人专题研究｜公开 IEEE-CIS 交易数据｜约 2 个月离线历史回测与规则策略原型
+基于 IEEE-CIS 交易数据的风险规则挖掘、容量敏感性回测与湖仓看板平台
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Live Portal](https://img.shields.io/badge/Live%20Portal-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://hajimider.github.io/fraud-risk-analysis/)
@@ -14,19 +14,17 @@
 [![Pytest](https://img.shields.io/badge/Pytest-49%20tests-0A9EDC?logo=pytest&logoColor=white)](tests/)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[业务评审备忘录](docs/business_review_memo.md) · [敏感性专项报告](reports/rule_strategy_sensitivity.md) · [在线静态门户](https://hajimider.github.io/fraud-risk-analysis/) · [策略对照与负收益复盘](#多容量策略对照与负收益失败边界) · [审核队列交付物](#下游审核队列与策略评审交付物) · [工程验证与复现](#本地工程验证与快速运行)
+[策略评审与上线方案](docs/business_review_memo.md) · [敏感性专项报告](reports/rule_strategy_sensitivity.md) · [在线静态门户](https://hajimider.github.io/fraud-risk-analysis/) · [策略对比与成本敏感性](#规则策略对比与成本敏感性) · [核心产出与分析报告](#核心产出与分析报告) · [工程验证与复现](#本地工程验证与快速运行)
 
 </div>
 
 ---
 
-> **项目定位（1 行说明）**：个人专题研究｜公开 IEEE-CIS 交易数据｜约 2 个月离线历史回测与规则策略原型（非线上实时风控、敞口金额为损失代理，无机构背书或真实净挽损）。
+## 项目概览
 
-## 业务痛点与 KPI 口径
+本项目围绕公开 IEEE-CIS 交易数据构建了一套完整的交易风险分析与工程复现链路，覆盖日度过离散校正控制图异常监测、11 维业务效应量与对称 Kitagawa 结构拆解，以及防泄漏发现期冻结、边际去重的规则挖掘与排序评估。在下游应用层，项目进一步完成了 `0.5% / 1.0% / 2.0% / 5.0%` 多容量与假设成本情景下的敏感性回测，识别静态规则的盈亏临界点；同时配套 PostgreSQL、Hive SQL、Apache Iceberg v2 与 Linux 定时批处理脚本，并通过 Apache ECharts 在线静态门户与 Power BI 双页 PBIP 看板直观呈现核心指标与策略结果。
 
-支付风控与风险审核团队（Risk Ops）每日可处理的人工复核单量固定，而纯规则策略误报率偏高——盲目扩大复核容量不仅会推高审核人力成本，还会打扰正常客户并引发客诉。**北极星指标**是扣除人工审核成本与好客误拦摩擦成本后的**净风险挽损代理**（公开数据无真实账单，仅以假设情景模拟，非真实机构收益）。**技术代理指标**是在按日容量约束下衡量规则排序质量的精准率（含 Wilson 95% 置信区间）、召回率、风险敞口覆盖率（`TransactionAmt` Proxy，未扣追回与通道成本分摊的毛敞口代理）及好客打扰率。
-
-## 多容量策略对照与负收益失败边界
+## 规则策略对比与成本敏感性
 
 在末段约 2 个月离线回测期（`block_30d >= 4`，`rel_day` 121–182，62 天，175,998 笔交易、6,063 笔欺诈、总毛敞口代理 `$950,009.79`）上，对比三类规则策略在 `0.5% / 1.0% / 2.0% / 5.0%` 日审核容量下的表现（数据直出 [`outputs/rule_strategy_sensitivity.csv`](outputs/rule_strategy_sensitivity.csv) 与 [`reports/rule_strategy_sensitivity.md`](reports/rule_strategy_sensitivity.md)）：
 
@@ -44,7 +42,7 @@
 
 ### `base_case` 成本敏感性与 2% 容量负收益复盘
 
-采用假设经济代理公式 `净收益代理 = 捕获敞口代理 × 挽回率 - (复核笔数 × 单笔审核成本 + 误报笔数 × 单笔误拦成本)`，评估 Strategy C（11 条边际去重规则栈）的盈亏边界：
+采用假设情景公式 `净收益代理 = 捕获毛敞口代理 × 挽回率 - (复核笔数 × 单笔审核成本 + 误报笔数 × 单笔误拦成本)`，评估 Strategy C（11 条边际去重规则栈）的盈亏边界：
 
 | 情景（审核 / 误拦 / 挽回率） | 0.5% 容量 ($) | 1.0% 容量 ($) | **2.0% 容量 ($)** | 5.0% 容量 ($) | 2.0% 盈亏平衡挽回率 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -57,14 +55,14 @@
 > [!WARNING]
 > **失败边界与务实策略结论**：在 `base_case`（$8 审核 / $12 误拦 / 50% 挽回率）下，0.5%（`+$9,245.00`）和 1.0%（`+$137.63`）保持正收益，但扩容至 **2.0% 时反亏 `-$10,572.41`（盈亏平衡挽回率需达 `59.6%`）**、5.0% 亏 `-$71,812.30`；在 `high_friction_conservative` 与 `stress_low_recovery` 下**全容量为负**。因此，纯静态规则方案只适合高精准小容量档位（**0.5%–1.0%**）；**2% 以上容量**必须结合强特征或排序模型压降误报率，或改用低摩擦验证动作替代全量人工暂挂。另注：Baseline A 在扁平误拦成本假设下虽因大额交易账面为正（`base_case` 2% 为 `+$53,392.00`），但误报率高达 **94.11%**（打扰 3,342 笔高价值正常客户），实际商业摩擦不可接受。
 
-## 下游审核队列与策略评审交付物
+## 核心产出与分析报告
 
-| 交付物 | 说明 | 关键口径 / 状态 |
+| 产出物 | 说明 | 关键口径 / 内容 |
 | :--- | :--- | :--- |
-| [`docs/business_review_memo.md`](docs/business_review_memo.md) | 支付风控业务评审备忘录（BRD） | 含北极星/代理 KPI、负收益复盘、闭环反馈字段与**影子监控/灰度回滚设计稿（未真实上线）** |
-| [`reports/rule_strategy_sensitivity.md`](reports/rule_strategy_sensitivity.md) | 策略敏感性、稳定性与成本收益专项报告 | 多策略对照、P1–P4 时间窗、5 组情景负收益网格 |
+| [`docs/business_review_memo.md`](docs/business_review_memo.md) | 策略评审与上线方案文档 | 汇总指标口径、策略对比、成本敏感性结论、反馈字段规范及影子监控/灰度回滚规划 |
+| [`reports/rule_strategy_sensitivity.md`](reports/rule_strategy_sensitivity.md) | 策略敏感性、稳定性与成本收益专项报告 | 多策略对照、P1–P4 时间窗、5 组假设情景盈亏网格 |
 | [`outputs/rule_strategy_sensitivity.csv`](outputs/rule_strategy_sensitivity.csv) | 结构化敏感性结果表（120 行数据） | 覆盖 `strategy_capacity_comparison`、`cost_benefit_sensitivity`、`time_block_stability` |
-| [`outputs/risk_ops_review_queue_sample.csv`](outputs/risk_ops_review_queue_sample.csv) | Risk Ops 下游审核队列交付样例 | 80 笔近期队列（`rel_day` 181–182），`P1_CRITICAL=71` / `P2_HIGH=9`，**零 `isFraud` 标签泄漏**，预留 4 个必回传字段：`analyst_verdict`、`confirmed_fraud_flag`、`customer_complaint_flag`、`disposition_notes` |
+| [`outputs/risk_ops_review_queue_sample.csv`](outputs/risk_ops_review_queue_sample.csv) | 近期风控审核队列示例（80 笔，含审核结论跟踪列、无标签列） | 覆盖 `rel_day` 181–182，`P1_CRITICAL=71` / `P2_HIGH=9`，不含 `isFraud` 标签列，含 4 个跟踪列：`analyst_verdict`、`confirmed_fraud_flag`、`customer_complaint_flag`、`disposition_notes` |
 | [`outputs/review_rule_policy.json`](outputs/review_rule_policy.json) | 冻结 11 条规则策略参数文件 | 供 Python / PostgreSQL / Hive SQL 统一口径打标 |
 
 ### 策略与看板可视化预览
@@ -172,7 +170,7 @@
 
 ## 本地工程验证与快速运行
 
-以下数仓与 BI 资产均为**本地环境离线工程验证**（用于支撑策略口径复现与跨引擎对齐，非线上生产数仓运营或实时风控拦截）：
+以下数仓、湖仓、批处理与 BI 资产支撑策略口径复现与跨引擎对齐：
 
 - **PostgreSQL 16 分析与对齐（[`sql/`](sql/01_kpi_overview.sql)）**：明细经分块 `COPY FROM STDIN` 写入会话级 `TEMP TABLE`（会话结束后自动回收），执行 7 条聚合 SQL 与策略导出核对；导出的 `outputs/review_rule_policy.json` 在 2%（3,551 笔）、3%（5,311 笔）、5%（8,827 笔）容量下实跑，与 Python 回测逐笔 `TransactionID`、顺序与优先级 100% 一致。
 - **Hive SQL 离线迁移（[`sql/hive/`](sql/hive/README.md)）**：ODS/DWD/ADS 分区表（`PARTITIONED BY (dt STRING) STORED AS ORC`）、7 份窗口聚合脚本及对齐 11 条冻结规则的 [`08_review_rule_scoring.hql`](sql/hive/08_review_rule_scoring.hql)；本地 Docker `hive-metastore` + `spark-thrift` 环境 Beeline 实跑 **9/9 PASS**。
@@ -240,12 +238,13 @@ fraud-risk-analysis/
 
 </details>
 
-## 边界与局限
+## 数据边界与局限
 
-- **非生产风控、敞口为代理**：本项目为个人公开数据离线研究，`TransactionAmt` 仅代表毛风险敞口代理（未扣拒付追回与通道分摊成本），净收益数值均来自假设情景，不代表真实机构盈利。
-- **短窗口与低精准现实**：回测期仅约 2 个月（62 天），`TransactionDT` 为相对秒数且时区未知。纯静态规则在 2% 容量下精准率仅 `13.29%`（队列内 `86.71%` 误报），高误拦摩擦成本下易转负收益。
-- **本地工程验证范围**：PostgreSQL、Hive SQL（9/9 PASS）、Spark + Iceberg v2（3 个快照）与灰度回滚流程均属本地验证或设计方案，未真实上线生产环境。
-- **结构性缺失与静态标签**：身份与距离列缺失集中（如 `id_30` 86.87%、`DeviceInfo` 79.91%、`R_emaildomain` 76.75%），且高度随产品线分布；历史静态标签未覆盖真实拒付回传延迟。
+- **公开数据与离线回测**：本项目基于公开 IEEE-CIS 交易数据集完成离线历史回测，无真实企业生产接入或机构背书。
+- **短回测周期与相对时间**：末段离线回测期仅约 2 个月（62 天，`rel_day` 121–182），`TransactionDT` 为相对秒数且时区未知，难以验证跨季度与节假日周期性变化。
+- **毛敞口代理与假设收益**：`TransactionAmt` 仅作为毛风险敞口代理（未扣除拒付回款与通道成本分摊），成本收益矩阵中的净收益与盈亏平衡数值均基于假设参数模拟，不代表机构真实挽损或盈利。
+- **规则精准率上限与上线规划**：纯静态规则在 2% 容量下精准率仅 `13.29%`（队列内误报率 `86.71%`），在高误拦摩擦假设下易转负收益；PostgreSQL、Hive SQL（9/9 PASS）、Spark + Iceberg v2（3 个快照）与批处理脚本均为本地环境验证，影子监控与灰度回滚流程属于上线规划文档。
+- **结构性缺失与静态标签**：身份与距离列缺失比例较高且高度随产品线分布（如 `id_30` 86.87%、`DeviceInfo` 79.91%、`R_emaildomain` 76.75%）；历史静态标签未覆盖真实拒付回传延迟。
 
 ## 参考与数据来源
 
